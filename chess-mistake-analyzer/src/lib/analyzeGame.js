@@ -3,7 +3,7 @@ import { evaluatePosition } from "./engineWorker.js";
 import {
   clamp,
   winningChances,
-  moveAccuracy,
+  gameAccuracy,
   scoreToCp,
   material,
   isEndgame,
@@ -11,10 +11,13 @@ import {
   lineToSan,
   replayGame,
 } from "./chessUtils.js";
+import { classifyLoss } from "./moveClasses.js";
 
-// Severity is judged by how much WINNING CHANCE the move gave away (Lichess method),
-// not raw centipawns. Dropping from +9 to +6 is still winning, so it isn't a blunder.
-const THRESHOLDS = { blunder: 0.3, mistake: 0.2, inaccuracy: 0.1 };
+// Severity is judged by how much WINNING CHANCE the move gave away, not raw centipawns: dropping from
+// +9 to +6 is still winning, so it isn't a blunder. The cut-offs are chess.com's published
+// expected-points bands (see moveClasses.js). Win chance here runs -1..1, expected points 0..1, so
+// 0.05 / 0.10 / 0.20 expected points are 0.10 / 0.20 / 0.40 here.
+const THRESHOLDS = { blunder: 0.4, mistake: 0.2, inaccuracy: 0.1 };
 const PV_HORIZON = 6; // plies of the engine's line used to see what a move wins or loses
 
 export const CATEGORIES = {
@@ -71,7 +74,7 @@ function difficultyFor(severity, bestSan, category) {
 }
 
 /**
- * Analyse one game with Stockfish. Only the USER's moves are judged.
+ * Analyse one game with Stockfish. Every move of both players is labelled; only the USER's mistakes are kept as detailed flagged moves.
  *
  * Stockfish scores are from the side to move's view, so every score is first converted to
  * White's view, then to the user's view. (Mixing the two views is what made the first
@@ -96,27 +99,31 @@ export async function analyzeGame(
 
   const f = userColor === "w" ? 1 : -1;
   const flaggedMoves = [];
-  let accSum = 0;
-  let accCount = 0;
   let userMoves = 0;
   let userCaptures = 0;
+  let classes = ""; // one label per move, both players
+  const bests = []; // the engine's preferred move (SAN) at every move, both players
 
   for (let k = 1; k <= moves.length; k++) {
     const move = moves[k - 1];
-    if (move.color !== userColor) continue;
+    const mine = move.color === userColor;
+    const sign = move.color === "w" ? 1 : -1; // view from the player who made this move
 
+    const played = move.from + move.to + (move.promotion || "");
+    const bestUci = infos[k - 1].bestMove;
+    const isBest = Boolean(bestUci) && played === bestUci;
+
+    const loss = winningChances(sign * evals[k - 1]) - winningChances(sign * evals[k]);
+    classes += classifyLoss(loss / 2, isBest);
+    bests.push(bestUci ? lineToSan(fens[k - 1], [bestUci], 1)[0] || "" : "");
+
+    if (!mine) continue;
     userMoves++;
     if (move.captured) userCaptures++;
 
     const before = f * evals[k - 1];
     const after = f * evals[k];
-    const loss = winningChances(before) - winningChances(after);
-    accSum += moveAccuracy(loss * 50);
-    accCount++;
-
-    const played = move.from + move.to + (move.promotion || "");
-    const bestUci = infos[k - 1].bestMove;
-    if (loss < THRESHOLDS.inaccuracy || !bestUci || played === bestUci) continue;
+    if (loss < THRESHOLDS.inaccuracy || !bestUci || isBest) continue;
 
     const severity = loss >= THRESHOLDS.blunder ? "Blunder" : loss >= THRESHOLDS.mistake ? "Mistake" : "Inaccuracy";
     const fenBefore = fens[k - 1];
@@ -157,11 +164,18 @@ export async function analyzeGame(
     });
   }
 
+  const acc = gameAccuracy(evals, moves.map((m) => m.color));
+  const opp = userColor === "w" ? "b" : "w";
+
   return {
     userColor,
     evals: evals.map((e) => Math.round(clamp(e, -1000, 1000))),
     flaggedMoves,
-    accuracyEstimate: accCount ? Math.round(accSum / accCount) : 100,
+    accuracyEstimate: Math.round(acc[userColor] * 10) / 10,
+    oppAccuracy: Math.round(acc[opp] * 10) / 10,
+    classes,
+    moveColors: moves.map((m) => m.color).join(""),
+    bests,
     plies: moves.length,
     userMoves,
     userCaptures,

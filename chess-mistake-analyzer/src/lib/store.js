@@ -8,7 +8,7 @@ const SESSION_KEY = "chesslens_session_v2";
 const AI_KEY = "chesslens_ai_cache_v1";
 
 // Bump when the shape of an analysed game changes, so stale data is ignored instead of crashing pages.
-export const ANALYSIS_VERSION = 2;
+export const ANALYSIS_VERSION = 3;
 export const ANALYSIS_DEPTH = 12;
 
 let memory = null;

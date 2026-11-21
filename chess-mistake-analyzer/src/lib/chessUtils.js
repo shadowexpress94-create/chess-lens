@@ -91,3 +91,52 @@ export function replayGame(pgn) {
   }
   return { fens, moves, startFen, headers };
 }
+
+const mean = (a) => a.reduce((s, x) => s + x, 0) / (a.length || 1);
+const stdDev = (a) => {
+  const m = mean(a);
+  return Math.sqrt(mean(a.map((x) => (x - m) ** 2)));
+};
+
+/**
+ * Accuracy for one player over a whole game, following the method Lichess publishes:
+ * each move scores by how much win-percentage it gave away, then the game score is the average of a
+ * harmonic mean (punishes blunders hard) and a volatility-weighted mean (moves in tense, swingy
+ * moments count for more). A plain average of move scores, which this replaces, rewards a game of
+ * easy moves plus one blunder with a score in the 90s.
+ *
+ * `evalsWhite` is centipawns from White's view, one per position (index 0 = start).
+ * `colors[k]` is who played move k (0-based). Returns { w, b } accuracies (0-100).
+ */
+export function gameAccuracy(evalsWhite, colors) {
+  const n = colors.length;
+  if (n === 0) return { w: 100, b: 100 };
+  const wins = evalsWhite.map((cp) => 50 + 50 * winningChances(cp)); // White's win%, 0-100
+
+  const windowSize = clamp(Math.floor(n / 10), 2, 8);
+  const sliding = [];
+  for (let i = 0; i + windowSize <= wins.length; i++) sliding.push(wins.slice(i, i + windowSize));
+  const windows = [...Array(Math.max(0, windowSize - 2)).fill(wins.slice(0, windowSize)), ...sliding];
+  const weight = (k) => clamp(stdDev(windows[Math.min(k, windows.length - 1)] || [0]), 0.5, 12);
+
+  const out = {};
+  for (const side of ["w", "b"]) {
+    const accs = [];
+    const weights = [];
+    for (let k = 0; k < n; k++) {
+      if (colors[k] !== side) continue;
+      const before = side === "w" ? wins[k] : 100 - wins[k];
+      const after = side === "w" ? wins[k + 1] : 100 - wins[k + 1];
+      accs.push(moveAccuracy(Math.max(0, before - after)));
+      weights.push(weight(k));
+    }
+    if (!accs.length) {
+      out[side] = 100;
+      continue;
+    }
+    const weighted = accs.reduce((s, a, i) => s + a * weights[i], 0) / weights.reduce((s, w) => s + w, 0);
+    const harmonic = accs.length / accs.reduce((s, a) => s + 1 / Math.max(a, 1), 0);
+    out[side] = clamp((weighted + harmonic) / 2, 0, 100);
+  }
+  return out;
+}

@@ -45,7 +45,7 @@ export function detectOpening(db, sans) {
 }
 
 export const openingRecord = (e) =>
-  e ? { name: e.name, eco: e.eco, family: e.family, slug: e.slug } : null;
+  e ? { name: e.name, eco: e.eco, family: e.family, slug: e.slug, plies: e.moves.length } : null;
 
 export const findBySlug = (db, slug) => db.bySlug.get(slug) || null;
 export const findByName = (db, name) => db.entries.find((e) => e.name === name) || null;

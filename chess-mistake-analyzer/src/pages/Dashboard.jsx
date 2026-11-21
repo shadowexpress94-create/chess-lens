@@ -1,9 +1,11 @@
-import { Link, Navigate } from "react-router-dom";
+import { useState } from "react";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import Nav from "../components/Nav";
 import Badge from "../components/Badge";
 import Explainer from "../components/Explainer";
 import { loadSession } from "../lib/store";
 import { TIPS, aiFacts, summarize } from "../lib/coaching";
+
 
 export default function Dashboard() {
   const session = loadSession();
@@ -18,12 +20,13 @@ export default function Dashboard() {
       <Nav />
       <main className="max-w-[1440px] mx-auto px-6 md:px-16 pt-8 md:pt-12 pb-20 flex flex-col gap-10">
         <div>
-          <h1 className="text-[28px] font-bold">Your recurring mistakes</h1>
-          <p className="mt-1 text-sm text-text-secondary">
-            Based on {totals.games} game{totals.games === 1 ? "" : "s"} as {username} on chess.com. Only your own moves
-            are counted.
-          </p>
-        </div>
+            <h1 className="text-[28px] font-bold">Your recurring mistakes</h1>
+               <p className="mt-1 text-sm text-text-secondary">
+                   Based on {totals.games} game{totals.games === 1 ? "" : "s"} as {username} on chess.com. Only your own moves
+                   are counted.
+              </p>
+            <AnalyzeMore username={username} analyzedCount={totals.games} />
+       </div>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <StatCard label="Games analyzed" value={totals.games} sub={`${totals.wins}W ${totals.draws}D ${totals.losses}L`} />
@@ -157,6 +160,45 @@ function StatCard({ label, value, sub, color = "text-text-primary" }) {
       <span className={`text-[26px] font-bold ${color}`}>{value}</span>
       <span className="text-[13px] font-medium text-text-secondary">{label}</span>
       {sub && <span className="text-xs text-text-secondary">{sub}</span>}
+    </div>
+  );
+}
+
+// Lets a player come back after playing more games and analyze the new ones (or older ones not yet analyzed).
+// Games already analyzed are reused, so only the extra ones take time.
+function AnalyzeMore({ username, analyzedCount }) {
+  const navigate = useNavigate();
+  const [extra, setExtra] = useState("10");
+
+  function go() {
+    navigate("/analyzing", {
+      state: { username, maxGames: extra === "all" ? Infinity : analyzedCount + Number(extra) },
+    });
+  }
+
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-3">
+      <label className="flex items-center gap-2 text-sm text-text-secondary">
+        Analyze
+        <select
+          value={extra}
+          onChange={(e) => setExtra(e.target.value)}
+          className="px-3 py-2 rounded-input border border-border bg-surface text-text-primary text-sm"
+        >
+          <option value="5">5 more</option>
+          <option value="10">10 more</option>
+          <option value="25">25 more</option>
+          <option value="50">50 more</option>
+          <option value="all">all new games</option>
+        </select>
+      </label>
+      <button
+        type="button"
+        onClick={go}
+        className="px-5 py-2.5 rounded-input bg-accent hover:bg-accent-hover text-white text-sm font-semibold"
+      >
+        Analyze more games
+      </button>
     </div>
   );
 }
