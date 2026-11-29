@@ -13,14 +13,39 @@ export const ANALYSIS_DEPTH = 12;
 
 let memory = null;
 
-export function saveSession(session) {
-  memory = session;
+// Writing a big session to localStorage on every finished game is slow, so memory is updated at once
+// and the disk write is delayed a moment (and flushed when the tab is hidden or closed).
+let persistTimer = null;
+let persistOk = true;
+
+function persistNow() {
+  clearTimeout(persistTimer);
+  persistTimer = null;
+  if (!memory) return;
   try {
-    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-    return true;
+    localStorage.setItem(SESSION_KEY, JSON.stringify(memory));
+    persistOk = true;
   } catch {
-    return false; // too big or storage blocked; the in-memory copy still works for this tab
+    persistOk = false; // too big or storage blocked; the in-memory copy still works for this tab
   }
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("pagehide", () => persistTimer && persistNow());
+  document.addEventListener("visibilitychange", () => document.hidden && persistTimer && persistNow());
+}
+
+/** Keep `session` in memory now and in localStorage shortly after. */
+export function saveSession(session, { immediate = false } = {}) {
+  memory = session;
+  if (immediate) persistNow();
+  else if (!persistTimer) persistTimer = setTimeout(persistNow, 1500);
+  return persistOk;
+}
+
+/** False when the last disk write failed (results will be lost on refresh). */
+export function isSessionPersisted() {
+  return persistOk;
 }
 
 export function loadSession() {
@@ -38,6 +63,8 @@ export function loadSession() {
 
 export function clearSession() {
   memory = null;
+  clearTimeout(persistTimer);
+  persistTimer = null;
   try {
     localStorage.removeItem(SESSION_KEY);
   } catch {

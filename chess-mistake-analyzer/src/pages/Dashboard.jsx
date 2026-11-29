@@ -1,13 +1,14 @@
 import { useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
+import { isBusy, startAnalysis, stopAnalysis, useJob } from "../lib/analysisJob";
 import Nav from "../components/Nav";
 import Badge from "../components/Badge";
 import Explainer from "../components/Explainer";
 import { loadSession } from "../lib/store";
 import { TIPS, aiFacts, summarize } from "../lib/coaching";
 
-
 export default function Dashboard() {
+  useJob((s) => s.games); // re-render each time another game finishes in the background
   const session = loadSession();
   if (!session?.games?.length) return <Navigate to="/" replace />;
 
@@ -20,13 +21,14 @@ export default function Dashboard() {
       <Nav />
       <main className="max-w-[1440px] mx-auto px-6 md:px-16 pt-8 md:pt-12 pb-20 flex flex-col gap-10">
         <div>
-            <h1 className="text-[28px] font-bold">Your recurring mistakes</h1>
-               <p className="mt-1 text-sm text-text-secondary">
-                   Based on {totals.games} game{totals.games === 1 ? "" : "s"} as {username} on chess.com. Only your own moves
-                   are counted.
-              </p>
-            <AnalyzeMore username={username} analyzedCount={totals.games} />
-       </div>
+          <h1 className="text-[28px] font-bold">Your recurring mistakes</h1>
+          <p className="mt-1 text-sm text-text-secondary">
+            Based on {totals.games} game{totals.games === 1 ? "" : "s"} as {username} on chess.com. Only your own moves
+            are counted.
+          </p>
+        </div>
+
+        <BackgroundStatus username={username} loaded={games.length} />
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <StatCard label="Games analyzed" value={totals.games} sub={`${totals.wins}W ${totals.draws}D ${totals.losses}L`} />
@@ -164,41 +166,73 @@ function StatCard({ label, value, sub, color = "text-text-primary" }) {
   );
 }
 
-// Lets a player come back after playing more games and analyze the new ones (or older ones not yet analyzed).
-// Games already analyzed are reused, so only the extra ones take time.
-function AnalyzeMore({ username, analyzedCount }) {
-  const navigate = useNavigate();
-  const [extra, setExtra] = useState("10");
+// Shows live progress while the rest of the games analyse, and the "Analyze more games" buttons once idle.
+function BackgroundStatus({ username, loaded }) {
+  const job = useJob();
+  const busy = isBusy(job);
+  const [open, setOpen] = useState(false);
+  const mine = job.username.toLowerCase() === username.toLowerCase();
 
-  function go() {
-    navigate("/analyzing", {
-      state: { username, maxGames: extra === "all" ? Infinity : analyzedCount + Number(extra) },
-    });
+  if (busy && mine) {
+    const pct = job.total ? Math.round(((job.processed + job.partial) / job.total) * 100) : 0;
+    const minutes = job.etaSeconds != null ? Math.max(1, Math.round(job.etaSeconds / 60)) : null;
+    return (
+      <div className="bg-surface border border-border rounded-card p-4 flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-4 text-sm">
+          <span className="font-medium">
+            Still analyzing in the background: {job.processed} of {job.total} games
+            {minutes ? ` · about ${minutes} min left` : ""}
+          </span>
+          <button onClick={stopAnalysis} className="text-[13px] font-semibold text-text-secondary hover:text-text-primary shrink-0">
+            Stop
+          </button>
+        </div>
+        <div className="h-2 bg-border rounded-full overflow-hidden">
+          <div className="h-full bg-accent rounded-full transition-all duration-300" style={{ width: `${pct}%` }} />
+        </div>
+        <p className="text-xs text-text-secondary">
+          Your stats update as games finish. Keep this tab open until it's done.
+        </p>
+        {job.saveFailed && <SaveWarning />}
+      </div>
+    );
   }
 
+  const more = (n) => {
+    setOpen(false);
+    startAnalysis({ username, maxGames: loaded + n });
+  };
+
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-3">
-      <label className="flex items-center gap-2 text-sm text-text-secondary">
-        Analyze
-        <select
-          value={extra}
-          onChange={(e) => setExtra(e.target.value)}
-          className="px-3 py-2 rounded-input border border-border bg-surface text-text-primary text-sm"
+    <div className="flex flex-col gap-2">
+      {mine && job.status === "error" && <p className="text-sm text-blunder">{job.error}</p>}
+      {mine && job.saveFailed && <SaveWarning />}
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          onClick={() => setOpen((o) => !o)}
+          className="px-4 py-2 rounded-input border border-border bg-surface hover:bg-background text-[13px] font-semibold transition-colors"
         >
-          <option value="5">5 more</option>
-          <option value="10">10 more</option>
-          <option value="25">25 more</option>
-          <option value="50">50 more</option>
-          <option value="all">all new games</option>
-        </select>
-      </label>
-      <button
-        type="button"
-        onClick={go}
-        className="px-5 py-2.5 rounded-input bg-accent hover:bg-accent-hover text-white text-sm font-semibold"
-      >
-        Analyze more games
-      </button>
+          Analyze more games
+        </button>
+        {open &&
+          [10, 25, 50, 100].map((n) => (
+            <button
+              key={n}
+              onClick={() => more(n)}
+              className="px-3 py-2 rounded-input bg-accent hover:bg-accent-hover text-white text-[13px] font-semibold"
+            >
+              +{n}
+            </button>
+          ))}
+      </div>
     </div>
+  );
+}
+
+function SaveWarning() {
+  return (
+    <p className="text-xs text-mistake">
+      Too many games to save in your browser, so these results will be lost if you refresh. Analyze fewer games to keep them.
+    </p>
   );
 }

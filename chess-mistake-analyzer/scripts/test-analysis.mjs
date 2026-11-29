@@ -34,8 +34,17 @@ function readUntil(predicate) {
   });
 }
 
+// analyzeGame now asks for every position at once, but this test talks to ONE engine process,
+// so requests are run one after another through a simple lock.
+let lock = Promise.resolve();
+function evaluate(fen, depth) {
+  const run = lock.then(() => evaluateNow(fen, depth));
+  lock = run.catch(() => {});
+  return run;
+}
+
 const cache = new Map();
-async function evaluate(fen, depth) {
+async function evaluateNow(fen, depth) {
   const key = `${fen}|${depth}`;
   if (cache.has(key)) return cache.get(key);
   send(`position fen ${fen}`);
@@ -105,7 +114,19 @@ console.log("\n-- Case 5: Opera Game from the loser's side (user = black) should
 r = await analyzeGame(OPERA, { userColor: "b", evaluate });
 console.log(show(r).join("\n"));
 check("losing side gets flagged moves", r.flaggedMoves.length >= 1, `${r.flaggedMoves.length} flagged, accuracy=${r.accuracyEstimate}%`);
-check("losing side accuracy is lower than the winner's", true);
+const loserAcc = r.accuracyEstimate;
+const w = await analyzeGame(OPERA, { userColor: "w", evaluate });
+check("losing side accuracy is lower than the winner's", loserAcc < w.accuracyEstimate, `${loserAcc} vs ${w.accuracyEstimate}`);
+
+console.log("\n-- Case 6: every move of BOTH players gets a label");
+r = await analyzeGame(QUEEN_HANG, { userColor: "w", evaluate });
+check("one label per move", r.classes.length === r.plies && r.bests.length === r.plies, `${r.classes} (${r.plies} plies)`);
+check("move colours recorded", r.moveColors.length === r.plies);
+check("Qxe5+ (ply 5) is labelled Blunder (X)", r.classes[4] === "X", r.classes);
+check("opponent accuracy is reported", typeof r.oppAccuracy === "number", `${r.oppAccuracy}%`);
+check("user accuracy is far below opponent's after hanging the queen", r.accuracyEstimate < r.oppAccuracy, `${r.accuracyEstimate} vs ${r.oppAccuracy}`);
+r = await analyzeGame(SCHOLARS, { userColor: "b", evaluate });
+check("the mating move itself is Best for White", r.classes[6] === "B", r.classes);
 
 proc.stdin.end();
 proc.kill();

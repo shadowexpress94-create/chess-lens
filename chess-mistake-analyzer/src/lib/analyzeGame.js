@@ -88,13 +88,22 @@ export async function analyzeGame(
 
   const evals = []; // White's view, centipawns, one per position (index 0 = start)
   const infos = []; // engine best move + principal variation per position
+  // Every position is queued at once; the engine pool works through them in parallel.
+  let finished = 0;
+  const results = await Promise.all(
+    fens.map((fen) =>
+      evaluate(fen, depth).then((r) => {
+        onProgress?.(++finished, fens.length);
+        return r;
+      })
+    )
+  );
   for (let p = 0; p < fens.length; p++) {
-    const r = await evaluate(fens[p], depth);
+    const r = results[p];
     const cpSideToMove = scoreToCp(r.cp, r.mate);
     const sideToMove = fens[p].split(" ")[1];
     evals.push(sideToMove === "w" ? cpSideToMove : -cpSideToMove);
     infos.push({ bestMove: r.bestMove, pv: r.pv || [] });
-    onProgress?.(p + 1, fens.length);
   }
 
   const f = userColor === "w" ? 1 : -1;

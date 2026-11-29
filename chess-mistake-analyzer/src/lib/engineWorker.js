@@ -1,59 +1,67 @@
-// Wraps Stockfish (WASM, single-threaded lite build) in a Web Worker.
+// Wraps Stockfish (WASM, single-threaded lite build) in a POOL of Web Workers.
 //
-// The worker is created lazily on first use, so importing this module has no
-// side effects. That keeps the analysis code importable (and testable) outside
-// a browser.
+// Each worker is one independent engine. Positions go into one shared queue and any idle worker
+// takes the next one, so analysis runs in parallel (roughly N times faster on N cores).
+// Workers are created lazily, so importing this module has no side effects and the analysis code
+// stays importable (and testable) outside a browser.
 
 const ENGINE_URL = "/engine/stockfish-18-lite-single.js";
 const JOB_TIMEOUT_MS = 30000; // safety net: ask the engine to stop if a search runs long
+const MAX_WORKERS = 4; // each worker holds its own copy of the engine in memory
 
-let engine = null;
-let ready = null;
-let currentJob = null;
+/** How many engines to run: one per core (leaving one free for the page), fewer on phones. */
+export function poolSize() {
+  const cores = (typeof navigator !== "undefined" && navigator.hardwareConcurrency) || 2;
+  const mobile = typeof navigator !== "undefined" && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+  const size = Math.max(1, Math.min(MAX_WORKERS, cores - 1));
+  return mobile ? Math.min(size, 2) : size;
+}
+
+const workers = []; // { engine, ready, job }
 const queue = [];
 
 function lineOf(e) {
   return typeof e.data === "string" ? e.data : e.data?.data;
 }
 
-function startEngine() {
-  if (ready) return ready;
-  engine = new Worker(ENGINE_URL);
-  ready = new Promise((resolve) => {
-    engine.onmessage = (e) => {
+function createWorker() {
+  const w = { engine: new Worker(ENGINE_URL), ready: null, job: null };
+  w.ready = new Promise((resolve) => {
+    w.engine.onmessage = (e) => {
       const line = lineOf(e);
-      if (line === "uciok") engine.postMessage("isready");
+      if (line === "uciok") w.engine.postMessage("isready");
       else if (line === "readyok") {
-        engine.onmessage = handleLine;
+        w.engine.onmessage = (ev) => handleLine(w, ev);
         resolve();
       }
     };
   });
-  engine.postMessage("uci");
-  return ready;
+  w.engine.postMessage("uci");
+  workers.push(w);
+  return w;
 }
 
-function handleLine(e) {
+function handleLine(w, e) {
   const line = lineOf(e);
-  if (!line || !currentJob) return;
+  const job = w.job;
+  if (!line || !job) return;
 
   if (line.startsWith("info") && line.includes(" score ")) {
     const cp = line.match(/score cp (-?\d+)/);
     const mate = line.match(/score mate (-?\d+)/);
     // Keep only the latest score type so a stale mate score never survives a later cp score.
     if (cp) {
-      currentJob.cp = parseInt(cp[1], 10);
-      currentJob.mate = null;
+      job.cp = parseInt(cp[1], 10);
+      job.mate = null;
     }
     if (mate) {
-      currentJob.mate = parseInt(mate[1], 10);
-      currentJob.cp = null;
+      job.mate = parseInt(mate[1], 10);
+      job.cp = null;
     }
     const pv = line.match(/ pv (.+)$/);
-    if (pv) currentJob.pv = pv[1].trim().split(/\s+/);
+    if (pv) job.pv = pv[1].trim().split(/\s+/);
   } else if (line.startsWith("bestmove")) {
-    const job = currentJob;
-    currentJob = null;
+    w.job = null;
     clearTimeout(job.timer);
     const best = line.split(" ")[1];
     job.resolve({
@@ -62,17 +70,33 @@ function handleLine(e) {
       mate: job.mate,
       pv: job.pv,
     });
-    next();
+    pump();
   }
 }
 
-function next() {
-  if (currentJob || queue.length === 0) return;
-  currentJob = queue.shift();
-  const job = currentJob;
-  job.timer = setTimeout(() => engine.postMessage("stop"), JOB_TIMEOUT_MS);
-  engine.postMessage(`position fen ${job.fen}`);
-  engine.postMessage(`go depth ${job.depth}`);
+function run(w, job) {
+  w.job = job;
+  job.timer = setTimeout(() => w.engine.postMessage("stop"), JOB_TIMEOUT_MS);
+  w.engine.postMessage(`position fen ${job.fen}`);
+  w.engine.postMessage(`go depth ${job.depth}`);
+}
+
+/** Hand queued positions to idle workers; start another worker if we're under the pool size. */
+function pump() {
+  while (queue.length > 0) {
+    let w = workers.find((x) => !x.job && !x.starting);
+    if (!w && workers.length < poolSize()) {
+      w = createWorker();
+      w.starting = true;
+      w.ready.then(() => {
+        w.starting = false;
+        pump();
+      });
+      continue; // look for the next idle worker for the next queued job
+    }
+    if (!w) return; // everyone is busy; a finishing worker calls pump() again
+    run(w, queue.shift());
+  }
 }
 
 /**
@@ -80,10 +104,15 @@ function next() {
  * Returns { bestMove (UCI or null), cp, mate, pv (UCI list) }.
  * Scores are from the point of view of the SIDE TO MOVE in `fen`.
  */
-export async function evaluatePosition(fen, depth = 12) {
-  await startEngine();
-  return new Promise((resolve) => {
-    queue.push({ fen, depth, resolve, cp: null, mate: null, pv: [] });
-    next();
+export function evaluatePosition(fen, depth = 12) {
+  return new Promise((resolve, reject) => {
+    queue.push({ fen, depth, resolve, reject, cp: null, mate: null, pv: [] });
+    pump();
   });
+}
+
+/** Drop every position that hasn't started yet (used when the user stops or starts a new analysis). */
+export function clearQueue() {
+  const dropped = queue.splice(0, queue.length);
+  for (const job of dropped) job.reject(new Error("cancelled"));
 }
