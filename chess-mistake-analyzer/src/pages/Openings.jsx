@@ -35,7 +35,7 @@ export default function Openings() {
       <Nav />
       <main className="max-w-[1440px] mx-auto px-6 md:px-16 pt-8 md:pt-12 pb-20 flex flex-col gap-10">
         <div>
-          <h1 className="text-[28px] font-bold">Openings</h1>
+          <h1 className="text-[28px] md:text-4xl font-extrabold tracking-tight">Openings</h1>
           <p className="mt-1 text-sm text-text-secondary">
             {games.length
               ? "How your openings are doing, and ones that may suit how you play."
@@ -74,7 +74,7 @@ export default function Openings() {
                     const entry = findByName(db, s.name);
                     if (!entry) return null;
                     return (
-                      <div key={s.name} className="bg-surface border border-border rounded-card p-5 flex flex-col gap-2">
+                      <div key={s.name} className="bg-surface border border-border rounded-card shadow-card p-5 flex flex-col gap-2">
                         <div className="flex items-center justify-between gap-3">
                           <h4 className="font-semibold text-[17px]">{s.name}</h4>
                           <span className="text-xs text-text-secondary">{entry.eco}</span>
@@ -106,13 +106,13 @@ export default function Openings() {
             className="w-full max-w-[520px] px-4 py-3 rounded-input border border-border bg-surface text-sm placeholder:text-text-secondary focus:outline-none focus:ring-2 focus:ring-accent"
           />
           {query.trim() && (
-            <div className="bg-surface border border-border rounded-card overflow-hidden max-w-[720px]">
+            <div className="bg-surface border border-border rounded-card shadow-card overflow-hidden max-w-[720px]">
               {results.length === 0 && <p className="p-4 text-sm text-text-secondary">No openings match that search.</p>}
               {results.map((e) => (
                 <Link
                   key={e.slug + e.moves.length}
                   to={`/openings/${e.slug}`}
-                  className="flex items-center justify-between gap-4 px-4 py-3 border-b border-border last:border-b-0 hover:bg-background text-sm"
+                  className="flex items-center justify-between gap-4 px-4 py-3 border-b border-border last:border-b-0 hover:bg-surface-elevated text-sm"
                 >
                   <span className="font-medium">{e.name}</span>
                   <span className="text-text-secondary shrink-0">{e.eco}</span>
@@ -129,7 +129,7 @@ export default function Openings() {
 
 function OpeningList({ title, rows }) {
   return (
-    <div className="bg-surface border border-border rounded-card p-5 flex flex-col gap-3">
+    <div className="bg-surface border border-border rounded-card shadow-card p-5 flex flex-col gap-3">
       <h3 className="font-semibold">{title}</h3>
       {rows.length === 0 && <p className="text-sm text-text-secondary">No games as this colour yet.</p>}
       {rows.slice(0, 5).map((r) => (

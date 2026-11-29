@@ -95,7 +95,7 @@ function Detail({ entry, db }) {
           <Link to="/openings" className="text-sm font-medium text-text-secondary hover:text-text-primary">
             ← Back to openings
           </Link>
-          <h1 className="mt-3 text-2xl font-bold">{entry.name}</h1>
+          <h1 className="mt-3 text-2xl md:text-3xl font-extrabold tracking-tight">{entry.name}</h1>
           <p className="mt-1 text-sm text-text-secondary">ECO {entry.eco} · {entry.moves.length} moves in the main line</p>
         </div>
 
@@ -114,7 +114,7 @@ function Detail({ entry, db }) {
                   type="button"
                   onClick={fn}
                   disabled={disabled}
-                  className="px-4 py-2 rounded-input border border-border bg-surface text-sm font-medium hover:bg-background disabled:opacity-40"
+                  className="btn-secondary-3d px-4 py-2 rounded-input text-sm disabled:opacity-40 disabled:pointer-events-none"
                 >
                   {label}
                 </button>
@@ -126,7 +126,7 @@ function Detail({ entry, db }) {
           </div>
 
           <div className="flex-1 w-full flex flex-col gap-5">
-            <div className="bg-surface border border-border rounded-card p-5">
+            <div className="bg-surface border border-border rounded-card shadow-card p-5">
               <h3 className="font-semibold text-base mb-3">The line</h3>
               <div className="grid grid-cols-[2.5rem_1fr_1fr] text-sm gap-y-1">
                 {rows.map((i) => (
@@ -136,7 +136,7 @@ function Detail({ entry, db }) {
             </div>
 
             {record && record.length > 0 && (
-              <div className="bg-surface border border-border rounded-card p-5 flex flex-col gap-2">
+              <div className="bg-surface border border-border rounded-card shadow-card p-5 flex flex-col gap-2">
                 <h3 className="font-semibold text-base">Your record</h3>
                 {record.map((r) => (
                   <p key={r.side} className="text-sm text-text-secondary">
@@ -146,7 +146,7 @@ function Detail({ entry, db }) {
               </div>
             )}
 
-            <div className="bg-surface border border-border rounded-card p-5">
+            <div className="bg-surface border border-border rounded-card shadow-card p-5">
               <Explainer
                 label="Explain this opening"
                 request={{ kind: "opening", name: entry.name, eco: entry.eco, moves: entry.moves.join(" ") }}
@@ -155,7 +155,7 @@ function Detail({ entry, db }) {
             </div>
 
             {variations.length > 0 && (
-              <div className="bg-surface border border-border rounded-card p-5">
+              <div className="bg-surface border border-border rounded-card shadow-card p-5">
                 <h3 className="font-semibold text-base mb-3">Other lines in the {entry.family}</h3>
                 <div className="flex flex-col">
                   {variations.map((v) => (
@@ -183,7 +183,7 @@ function Row({ i, moves, ply, setPly }) {
       <button
         type="button"
         onClick={() => setPly(index + 1)}
-        className={`text-left px-2 py-1 rounded ${ply === index + 1 ? "bg-accent text-white" : "hover:bg-background"}`}
+        className={`text-left px-2 py-1 rounded ${ply === index + 1 ? "bg-accent text-white" : "hover:bg-surface-elevated"}`}
       >
         {moves[index]}
       </button>

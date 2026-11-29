@@ -26,19 +26,19 @@ export default function Landing() {
       <Nav />
 
       <main className="flex-1 flex flex-col items-center pt-16 md:pt-24 px-6 md:px-16 text-center">
-        <h1 className="text-4xl md:text-[52px] leading-[1.15] font-bold max-w-[760px]">
+        <h1 className="text-4xl md:text-[56px] leading-[1.1] font-extrabold tracking-tight max-w-[760px] rise">
           Find the mistakes
           <br />
-          you keep repeating.
+          you keep <span className="keyword-accent">repeating.</span>
         </h1>
-        <p className="mt-5 text-lg leading-relaxed text-text-secondary max-w-[600px]">
+        <p className="rise mt-5 text-lg leading-relaxed text-text-secondary max-w-[600px]" style={{ "--d": ".08s" }}>
           Enter your chess.com username. We analyze your games with Stockfish, rank the mistakes you repeat most,
           and give you puzzles, explanations and openings to fix them.
         </p>
 
         <form
           onSubmit={handleSubmit}
-          className="mt-12 w-full max-w-[520px] bg-surface border border-border rounded-card shadow-card p-8 md:p-10 flex flex-col gap-5 text-left"
+          style={{ "--d": ".16s" }} className="rise mt-12 w-full max-w-[520px] bg-surface border border-border rounded-card shadow-card p-8 md:p-10 flex flex-col gap-5 text-left"
         >
           <div>
             <label htmlFor="username" className="text-[13px] font-medium text-text-secondary">
@@ -50,7 +50,7 @@ export default function Landing() {
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               placeholder="e.g. MagnusCarlsen"
-              className="mt-2 w-full px-4 py-3 rounded-input border border-border bg-background text-sm placeholder:text-text-secondary focus:outline-none focus:ring-2 focus:ring-accent"
+              className="mt-2 w-full px-4 py-3 rounded-input border border-border bg-surface-elevated text-sm placeholder:text-text-secondary focus:outline-none focus:ring-2 focus:ring-accent"
             />
           </div>
 
@@ -65,10 +65,10 @@ export default function Landing() {
               disabled={all}
               value={count}
               onChange={(e) => setCount(e.target.value)}
-              className="mt-2 w-full px-4 py-3 rounded-input border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-50"
+              className="mt-2 w-full px-4 py-3 rounded-input border border-border bg-surface-elevated text-sm focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-50"
             />
             <label className="mt-3 flex items-center gap-2 text-sm text-text-secondary">
-              <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} />
+              <input type="checkbox" className="accent-[rgb(var(--accent))]" checked={all} onChange={(e) => setAll(e.target.checked)} />
               Analyze every game available (slow: roughly 10 to 20 seconds per game)
             </label>
           </div>
@@ -77,7 +77,7 @@ export default function Landing() {
 
           <button
             type="submit"
-            className="w-full py-3.5 rounded-input bg-accent hover:bg-accent-hover text-white text-sm font-semibold transition-colors"
+            className="btn-emerald-3d w-full py-3.5 rounded-input text-sm"
           >
             Analyze my games
           </button>

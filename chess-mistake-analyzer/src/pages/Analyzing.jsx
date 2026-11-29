@@ -36,7 +36,7 @@ export default function Analyzing() {
       <Nav />
       <main className="flex-1 flex flex-col items-center pt-16 md:pt-24 px-6 md:px-16 text-center gap-8">
         <div>
-          <h1 className="text-[32px] font-bold">Analyzing your games...</h1>
+          <h1 className="text-[32px] font-extrabold tracking-tight">Analyzing your <span className="keyword-accent">games</span>...</h1>
           <p className="mt-2 text-sm text-text-secondary max-w-[520px]">
             {error
               ? error
@@ -51,13 +51,13 @@ export default function Analyzing() {
         {error ? (
           <button
             onClick={() => navigate("/")}
-            className="px-5 py-2.5 rounded-input bg-accent hover:bg-accent-hover text-white text-sm font-semibold"
+            className="btn-emerald-3d px-5 py-2.5 rounded-input text-sm"
           >
             Back to start
           </button>
         ) : (
           <div className="w-full max-w-[600px] h-2.5 bg-border rounded-full overflow-hidden">
-            <div className="h-full bg-accent rounded-full transition-all duration-300" style={{ width: `${overall}%` }} />
+            <div className="h-full bg-accent rounded-full transition-all duration-300 shimmer" style={{ width: `${overall}%` }} />
           </div>
         )}
 

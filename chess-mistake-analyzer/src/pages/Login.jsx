@@ -32,7 +32,7 @@ export default function Login() {
       <main className="flex-1 flex items-start justify-center pt-24 px-16">
         <form
           onSubmit={handleSubmit}
-          className="w-[440px] bg-surface border border-border rounded-card shadow-card p-10 flex flex-col gap-5"
+          className="w-[440px] bg-surface border border-border rounded-card shadow-card shadow-card p-10 flex flex-col gap-5"
         >
           <div>
             <h1 className="text-xl font-bold">{mode === "signup" ? "Create an account" : "Sign in"}</h1>
@@ -48,7 +48,7 @@ export default function Login() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="mt-2 w-full px-4 py-3 rounded-input border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-accent"
+              className="mt-2 w-full px-4 py-3 rounded-input border border-border bg-surface-elevated text-sm focus:outline-none focus:ring-2 focus:ring-accent"
             />
           </div>
 
@@ -60,7 +60,7 @@ export default function Login() {
               minLength={8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="mt-2 w-full px-4 py-3 rounded-input border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-accent"
+              className="mt-2 w-full px-4 py-3 rounded-input border border-border bg-surface-elevated text-sm focus:outline-none focus:ring-2 focus:ring-accent"
             />
           </div>
 
@@ -73,7 +73,7 @@ export default function Login() {
                 type="text"
                 value={chesscomUsername}
                 onChange={(e) => setChesscomUsername(e.target.value)}
-                className="mt-2 w-full px-4 py-3 rounded-input border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-accent"
+                className="mt-2 w-full px-4 py-3 rounded-input border border-border bg-surface-elevated text-sm focus:outline-none focus:ring-2 focus:ring-accent"
               />
             </div>
           )}
@@ -82,7 +82,7 @@ export default function Login() {
 
           <button
             type="submit"
-            className="w-full py-3.5 rounded-input bg-accent hover:bg-accent-hover text-white text-sm font-semibold transition-colors"
+            className="btn-emerald-3d w-full py-3.5 rounded-input text-sm"
           >
             {mode === "signup" ? "Create account" : "Sign in"}
           </button>

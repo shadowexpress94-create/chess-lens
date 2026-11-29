@@ -1,9 +1,179 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap");
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-body {
-  @apply bg-background text-text-primary font-sans;
+/* Colours are RGB triplets so Tailwind can add opacity (bg-accent/20). Light is the default. */
+:root {
+  --bg: 247 248 250; /* #F7F8FA */
+  --surface: 255 255 255;
+  --surface-elevated: 241 243 246; /* #F1F3F6 */
+  --border: 226 230 237; /* #E2E6ED */
+  --border-strong: 203 210 223; /* #CBD2DF */
+  --text-primary: 17 24 39; /* #111827 */
+  --text-secondary: 91 100 114; /* #5B6472 */
+  --accent: 30 142 90; /* #1E8E5A Chess Emerald */
+  --accent-hover: 23 115 72;
+  --accent-soft: 232 246 239;
+  --blunder: 220 76 76;
+  --mistake: 217 130 43;
+  --inaccuracy: 202 165 45;
+  --success: 30 142 90;
+  --btn-shadow: #156942;
+  --btn-sec-shadow: #d5dce6;
+  --shadow-card: 0 1px 3px rgba(17, 24, 39, 0.04), 0 4px 14px rgba(17, 24, 39, 0.03);
+  --shadow-card-hover: 0 10px 24px -6px rgba(17, 24, 39, 0.09), 0 2px 6px rgba(17, 24, 39, 0.04);
+  --shadow-board: 0 10px 28px rgba(17, 24, 39, 0.14);
+}
+
+.dark {
+  --bg: 18 21 28; /* #12151C */
+  --surface: 26 31 41; /* #1A1F29 */
+  --surface-elevated: 34 40 54; /* #222836 */
+  --border: 45 53 69; /* #2D3545 */
+  --border-strong: 59 69 89;
+  --text-primary: 248 250 252;
+  --text-secondary: 148 163 184;
+  --accent: 41 179 115; /* #29B373 */
+  --accent-hover: 33 150 96;
+  --accent-soft: 24 46 39;
+  --blunder: 232 93 93;
+  --mistake: 232 155 60;
+  --inaccuracy: 224 189 65;
+  --success: 41 179 115;
+  --btn-shadow: #156942;
+  --btn-sec-shadow: #0e1117;
+  --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.25);
+  --shadow-card-hover: 0 12px 28px -6px rgba(0, 0, 0, 0.45);
+  --shadow-board: 0 10px 28px rgba(0, 0, 0, 0.4);
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-text-primary font-sans antialiased transition-colors duration-200;
+  }
+  :focus-visible {
+    outline: 2px solid rgb(var(--accent));
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Tactile 3D primary button: sits on a darker ledge, lifts on hover, sinks on press. */
+  .btn-emerald-3d {
+    @apply inline-flex items-center justify-center gap-2 cursor-pointer select-none font-semibold;
+    background-color: rgb(var(--accent));
+    color: #ffffff;
+    box-shadow: 0 3px 0 var(--btn-shadow);
+    transition: transform 0.1s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.1s cubic-bezier(0.2, 0.8, 0.2, 1),
+      filter 0.15s ease;
+  }
+  .btn-emerald-3d:hover {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 0 var(--btn-shadow);
+  }
+  .btn-emerald-3d:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--btn-shadow);
+  }
+  .btn-emerald-3d:disabled {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  /* Neutral version for secondary actions. */
+  .btn-secondary-3d {
+    @apply inline-flex items-center justify-center gap-2 cursor-pointer select-none font-semibold border border-border bg-surface text-text-primary;
+    box-shadow: 0 2px 0 var(--btn-sec-shadow);
+    transition: transform 0.1s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.1s cubic-bezier(0.2, 0.8, 0.2, 1),
+      border-color 0.15s ease;
+  }
+  .btn-secondary-3d:hover {
+    @apply border-border-strong;
+    transform: translateY(-1px);
+    box-shadow: 0 3px 0 var(--btn-sec-shadow);
+  }
+  .btn-secondary-3d:active {
+    transform: translateY(2px);
+    box-shadow: 0 0 0 var(--btn-sec-shadow);
+  }
+
+  /* Cards that lift a little when you point at them. */
+  .card-hover {
+    transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+  .card-hover:hover {
+    @apply border-border-strong;
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-card-hover);
+  }
+
+  /* The highlighted word in a page title. */
+  .keyword-accent {
+    @apply text-accent bg-accent-soft;
+    padding: 0.04em 0.32em;
+    border-radius: 0.35em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  .view-animate {
+    animation: viewFadeIn 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .rise {
+    animation: viewFadeIn 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: var(--d, 0s);
+  }
+  .shimmer {
+    background-image: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.35), transparent);
+    background-size: 200% 100%;
+    animation: shimmer 1.6s linear infinite;
+  }
+}
+
+@keyframes viewFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(124, 133, 148, 0.3);
+  border-radius: 9999px;
 }

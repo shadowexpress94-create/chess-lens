@@ -61,7 +61,7 @@ function PracticeBody({ session }) {
       <Nav />
       <main className="max-w-[1440px] mx-auto px-6 md:px-16 pt-8 md:pt-12 pb-20 flex flex-col gap-6">
         <div>
-          <h1 className="text-[28px] font-bold">Practice your mistakes</h1>
+          <h1 className="text-[28px] md:text-4xl font-extrabold tracking-tight">Practice your mistakes</h1>
           <p className="mt-1 text-sm text-text-secondary">
             Each puzzle is a position from one of your own games. Find the move you missed.
           </p>
@@ -85,7 +85,7 @@ function PracticeBody({ session }) {
                   onClick={() => setFilter("difficulty", d)}
                   aria-pressed={difficulty === d}
                   className={`px-4 py-2 rounded-full text-sm font-medium border ${
-                    difficulty === d ? "bg-accent border-accent text-white" : "bg-surface border-border hover:bg-background"
+                    difficulty === d ? "bg-accent border-accent text-white" : "bg-surface border-border hover:border-border-strong"
                   }`}
                 >
                   {d} ({counts[d]})
@@ -113,7 +113,7 @@ function PracticeBody({ session }) {
         )}
 
         {list.length === 0 ? (
-          <div className="bg-surface border border-border rounded-card p-6 text-sm text-text-secondary">
+          <div className="bg-surface border border-border rounded-card shadow-card p-6 text-sm text-text-secondary">
             No puzzles match this filter. Try another difficulty, or analyze more games to find more mistakes.
           </div>
         ) : (
@@ -131,7 +131,7 @@ function PuzzleRunner({ puzzles, username }) {
 
   if (done) {
     return (
-      <div className="bg-surface border border-border rounded-card p-6 flex flex-col gap-3">
+      <div className="bg-surface border border-border rounded-card shadow-card p-6 flex flex-col gap-3">
         <p className="font-semibold">You've gone through all {puzzles.length} puzzles in this set.</p>
         <button
           type="button"
@@ -139,7 +139,7 @@ function PuzzleRunner({ puzzles, username }) {
             setIndex(0);
             setDone(false);
           }}
-          className="self-start px-5 py-2.5 rounded-input bg-accent hover:bg-accent-hover text-white text-sm font-semibold"
+          className="btn-emerald-3d self-start px-5 py-2.5 rounded-input text-sm"
         >
           Start again
         </button>
@@ -259,7 +259,7 @@ function Puzzle({ puzzle, position, total, username, onNext }) {
             type="button"
             disabled={finished || status === "checking"}
             onClick={() => setHint(true)}
-            className="px-4 py-2 rounded-input border border-border bg-surface text-sm font-medium hover:bg-background disabled:opacity-40"
+            className="btn-secondary-3d px-4 py-2 rounded-input text-sm disabled:opacity-40 disabled:pointer-events-none"
           >
             Hint
           </button>
@@ -267,14 +267,14 @@ function Puzzle({ puzzle, position, total, username, onNext }) {
             type="button"
             disabled={finished || status === "checking"}
             onClick={reveal}
-            className="px-4 py-2 rounded-input border border-border bg-surface text-sm font-medium hover:bg-background disabled:opacity-40"
+            className="btn-secondary-3d px-4 py-2 rounded-input text-sm disabled:opacity-40 disabled:pointer-events-none"
           >
             Show answer
           </button>
           <button
             type="button"
             onClick={onNext}
-            className="px-4 py-2 rounded-input border border-border bg-surface text-sm font-medium hover:bg-background"
+            className="btn-secondary-3d px-4 py-2 rounded-input text-sm"
           >
             {finished ? "Next puzzle →" : "Skip"}
           </button>
@@ -282,7 +282,7 @@ function Puzzle({ puzzle, position, total, username, onNext }) {
       </div>
 
       <div className="flex-1 w-full flex flex-col gap-4">
-        <div className="bg-surface border border-border rounded-card p-5 flex flex-col gap-3">
+        <div className="bg-surface border border-border rounded-card shadow-card p-5 flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="text-sm text-text-secondary">
               Puzzle {position} of {total}
@@ -310,7 +310,7 @@ function Puzzle({ puzzle, position, total, username, onNext }) {
         </div>
 
         {finished && (
-          <div className="bg-surface border border-border rounded-card p-5 flex flex-col gap-3">
+          <div className="bg-surface border border-border rounded-card shadow-card p-5 flex flex-col gap-3">
             <p className="text-sm leading-relaxed">
               <strong>What happened in your game:</strong> you played <strong>{puzzle.san}</strong> ({puzzle.category.toLowerCase()}).
               The engine preferred <strong>{puzzle.bestSan}</strong>, which kept your position at{" "}

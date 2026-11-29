@@ -1,16 +1,16 @@
 export const SEVERITY_HEX = { Blunder: "#E84D4D", Mistake: "#F29926", Inaccuracy: "#EDCC33" };
 
 const STYLES = {
-  Blunder: "bg-blunder text-white",
-  Mistake: "bg-mistake text-white",
-  Inaccuracy: "bg-inaccuracy text-text-primary",
+  Blunder: "bg-blunder/15 text-blunder",
+  Mistake: "bg-mistake/15 text-mistake",
+  Inaccuracy: "bg-inaccuracy/20 text-inaccuracy",
 };
 
 export default function Badge({ label, count }) {
-  const style = STYLES[label] || "bg-accent text-white";
+  const style = STYLES[label] || "bg-accent-soft text-accent";
   return (
-    <span className={`${style} text-[11px] font-semibold px-2.5 py-1 rounded-full whitespace-nowrap`}>
-      {count != null ? `${count} ${label.toLowerCase()}${count === 1 ? "" : "s"}` : label}
+    <span className={`${style} text-[11px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap`}>
+      {count != null ? `${count} ${count === 1 ? label.toLowerCase() : label === "Inaccuracy" ? "inaccuracies" : label.toLowerCase() + "s"}` : label}
     </span>
   );
 }

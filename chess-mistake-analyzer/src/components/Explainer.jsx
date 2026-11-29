@@ -44,7 +44,7 @@ export default function Explainer({ request, cacheKey, label = "See deeper expla
       </button>
 
       {open && (
-        <div className="rounded-input border border-border bg-background p-4 text-sm leading-relaxed text-text-primary">
+        <div className="rounded-input border border-border bg-surface-elevated p-4 text-sm leading-relaxed text-text-primary">
           {loading && <p className="text-text-secondary">Your coach is looking at the engine's analysis...</p>}
           {error && (
             <div className="flex flex-col gap-2">

@@ -109,7 +109,7 @@ function Review({ game, username }) {
           <Link to="/dashboard" className="text-sm font-medium text-text-secondary hover:text-text-primary">
             ← Back to dashboard
           </Link>
-          <h1 className="mt-3 text-2xl font-bold">
+          <h1 className="mt-3 text-2xl md:text-3xl font-extrabold tracking-tight">
             You ({game.userColor === "w" ? "White" : "Black"}) vs. {game.opponent}. {outcome}.
           </h1>
           <p className="mt-1 text-sm text-text-secondary">
@@ -152,7 +152,7 @@ function Review({ game, username }) {
               setShowBest={setShowBest}
             />
 
-            <div className="bg-surface border border-border rounded-card p-5">
+            <div className="bg-surface border border-border rounded-card shadow-card p-5">
               <h3 className="font-semibold text-base mb-3">All moves</h3>
               <div ref={listRef} className="relative max-h-[360px] overflow-y-auto">
                 {rows.map((i) => (
@@ -177,7 +177,7 @@ function Review({ game, username }) {
 
 function SummaryTable({ game, me, them }) {
   return (
-    <div className="bg-surface border border-border rounded-card p-5">
+    <div className="bg-surface border border-border rounded-card shadow-card p-5">
       <div className="grid grid-cols-[1fr_5rem_5rem] items-center gap-y-1.5 text-sm">
         <span />
         <span className="text-right font-semibold">You</span>
@@ -220,7 +220,7 @@ function MoveCell({ ply, move, active, label, setPly }) {
       type="button"
       data-ply={ply}
       onClick={() => setPly(ply)}
-      className={`flex items-center justify-between gap-2 text-left px-2 py-1 rounded ${active ? "bg-accent text-white" : "hover:bg-background"}`}
+      className={`flex items-center justify-between gap-2 text-left px-2 py-1 rounded ${active ? "bg-accent text-white" : "hover:bg-surface-elevated"}`}
     >
       <span>{move.san}</span>
       {info && <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: info.hex }} title={info.label} />}
@@ -234,7 +234,7 @@ function ControlButton({ label, onClick, disabled }) {
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="px-4 py-2 rounded-input border border-border bg-surface text-sm font-medium hover:bg-background disabled:opacity-40 disabled:hover:bg-surface"
+      className="btn-secondary-3d px-4 py-2 rounded-input text-sm disabled:opacity-40 disabled:pointer-events-none"
     >
       {label}
     </button>
@@ -244,7 +244,7 @@ function ControlButton({ label, onClick, disabled }) {
 function MovePanel({ current, ply, move, label, best, evals, game, username, showBest, setShowBest }) {
   if (ply === 0) {
     return (
-      <div className="bg-surface border border-border rounded-card p-5 text-sm text-text-secondary">
+      <div className="bg-surface border border-border rounded-card shadow-card p-5 text-sm text-text-secondary">
         Starting position. Step through every move with the buttons under the board, or click any move in the list. Each move has a coloured
         label from Best down to Blunder, for both players.
       </div>
@@ -265,7 +265,7 @@ function MovePanel({ current, ply, move, label, best, evals, game, username, sho
   // A flagged move of the user's has the full write-up (category, lines, practice, AI).
   if (current) {
     return (
-      <div className="bg-surface border border-border rounded-card p-5 flex flex-col gap-3">
+      <div className="bg-surface border border-border rounded-card shadow-card p-5 flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
           <h3 className="font-semibold text-base">{title}</h3>
           <Badge label={current.severity} />
@@ -304,7 +304,7 @@ function MovePanel({ current, ply, move, label, best, evals, game, username, sho
 
   // Every other move: its label, the numbers, and what the engine would have played.
   return (
-    <div className="bg-surface border border-border rounded-card p-5 flex flex-col gap-3">
+    <div className="bg-surface border border-border rounded-card shadow-card p-5 flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2.5">
         <h3 className="font-semibold text-base">{title}</h3>
         {info && (

@@ -31,12 +31,12 @@ export default function EvalGraph({ evals, ply, onSelect, marks }) {
       role="img"
       aria-label="Evaluation graph. Click to jump to a move."
     >
-      <path d={area} fill="#3878FA" opacity="0.14" />
-      <line x1="0" y1={H / 2} x2={W} y2={H / 2} stroke="#E6E6ED" strokeWidth="1" />
-      <path d={line} fill="none" stroke="#3878FA" strokeWidth="1.8" />
-      <line x1={x(ply)} y1="0" x2={x(ply)} y2={H} stroke="#17171F" strokeWidth="1" opacity="0.5" />
+      <path d={area} fill="rgb(var(--accent))" opacity="0.14" />
+      <line x1="0" y1={H / 2} x2={W} y2={H / 2} stroke="rgb(var(--border))" strokeWidth="1" />
+      <path d={line} fill="none" stroke="rgb(var(--accent))" strokeWidth="1.8" />
+      <line x1={x(ply)} y1="0" x2={x(ply)} y2={H} stroke="rgb(var(--text-primary))" strokeWidth="1" opacity="0.5" />
       {marks.map((m) => (
-        <circle key={m.ply} cx={x(m.ply)} cy={y(evals[m.ply])} r="4.5" fill={SEVERITY_HEX[m.severity]} stroke="#fff" strokeWidth="1.5" />
+        <circle key={m.ply} cx={x(m.ply)} cy={y(evals[m.ply])} r="4.5" fill={SEVERITY_HEX[m.severity]} stroke="rgb(var(--surface))" strokeWidth="1.5" />
       ))}
     </svg>
   );
