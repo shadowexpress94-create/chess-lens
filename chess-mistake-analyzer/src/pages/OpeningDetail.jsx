@@ -120,6 +120,12 @@ function Detail({ entry, db }) {
                 </button>
               ))}
             </div>
+            <Link
+              to={`/theory-lab?fen=${encodeURIComponent(fens[ply])}&opening=${encodeURIComponent(entry.name)}`}
+              className="btn-emerald-3d self-start px-5 py-2.5 rounded-input text-sm"
+            >
+              Spar this position in Theory Lab
+            </Link>
             <p className="text-xs text-text-secondary">
               {lastSan ? `After ${Math.ceil(ply / 2)}${ply % 2 ? "." : "..."} ${lastSan}` : "Starting position"}. Use the arrow keys to step through.
             </p>

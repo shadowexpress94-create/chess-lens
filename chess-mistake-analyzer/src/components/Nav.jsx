@@ -43,6 +43,9 @@ export default function Nav() {
                 Practice
               </NavLink>
             )}
+            <NavLink to="/theory-lab" className={pill}>
+              Theory Lab
+            </NavLink>
             <NavLink to="/openings" className={pill}>
               Openings
             </NavLink>

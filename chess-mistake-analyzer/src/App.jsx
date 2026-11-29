@@ -7,6 +7,7 @@ import Practice from "./pages/Practice";
 import Openings from "./pages/Openings";
 import OpeningDetail from "./pages/OpeningDetail";
 import Login from "./pages/Login";
+import TheoryLab from "./pages/TheoryLab";
 
 export default function App() {
   return (
@@ -19,6 +20,7 @@ export default function App() {
         <Route path="/practice" element={<Practice />} />
         <Route path="/openings" element={<Openings />} />
         <Route path="/openings/:slug" element={<OpeningDetail />} />
+        <Route path="/theory-lab" element={<TheoryLab />} />
         <Route path="/login" element={<Login />} />
       </Routes>
     </BrowserRouter>
