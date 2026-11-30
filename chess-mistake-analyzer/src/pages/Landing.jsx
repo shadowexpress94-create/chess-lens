@@ -26,22 +26,22 @@ export default function Landing() {
       <Nav />
 
       <main className="flex-1 flex flex-col items-center pt-16 md:pt-24 px-6 md:px-16 text-center">
-        <h1 className="text-4xl md:text-[56px] leading-[1.1] font-extrabold tracking-tight max-w-[760px] rise">
+        <h1 className="text-4xl md:text-[3.5rem] leading-[1.1] font-extrabold tracking-tight max-w-[47.5rem] rise">
           Find the mistakes
           <br />
           you keep <span className="keyword-accent">repeating.</span>
         </h1>
-        <p className="rise mt-5 text-lg leading-relaxed text-text-secondary max-w-[600px]" style={{ "--d": ".08s" }}>
+        <p className="rise mt-5 text-lg leading-relaxed text-text-secondary max-w-[37.5rem]" style={{ "--d": ".08s" }}>
           Enter your chess.com username. We analyze your games with Stockfish, rank the mistakes you repeat most,
           and give you puzzles, explanations and openings to fix them.
         </p>
 
         <form
           onSubmit={handleSubmit}
-          style={{ "--d": ".16s" }} className="rise mt-12 w-full max-w-[520px] bg-surface border border-border rounded-card shadow-card p-8 md:p-10 flex flex-col gap-5 text-left"
+          style={{ "--d": ".16s" }} className="rise mt-12 w-full max-w-[32.5rem] bg-surface border border-border rounded-card shadow-card p-8 md:p-10 flex flex-col gap-5 text-left"
         >
           <div>
-            <label htmlFor="username" className="text-[13px] font-medium text-text-secondary">
+            <label htmlFor="username" className="text-[0.8125rem] font-medium text-text-secondary">
               chess.com username
             </label>
             <input
@@ -55,7 +55,7 @@ export default function Landing() {
           </div>
 
           <div>
-            <label htmlFor="count" className="text-[13px] font-medium text-text-secondary">
+            <label htmlFor="count" className="text-[0.8125rem] font-medium text-text-secondary">
               how many recent games to analyze
             </label>
             <input
@@ -84,7 +84,7 @@ export default function Landing() {
         </form>
       </main>
 
-      <footer className="border-t border-border px-6 md:px-16 py-6 mt-16 flex items-center justify-between text-[13px] text-text-secondary">
+      <footer className="border-t border-border px-6 md:px-16 py-6 mt-16 flex items-center justify-between text-[0.8125rem] text-text-secondary">
         <span>ChessLens</span>
         <span>Not affiliated with Chess.com</span>
       </footer>

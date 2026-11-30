@@ -24,9 +24,9 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen">
       <Nav />
-      <main className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-16 pt-8 md:pt-12 pb-20 flex flex-col gap-10 view-animate">
+      <main className="max-w-[90rem] mx-auto px-4 sm:px-6 md:px-16 pt-8 md:pt-12 pb-20 flex flex-col gap-10 view-animate">
         <div>
-          <h1 className="text-[28px] md:text-4xl font-extrabold tracking-tight">
+          <h1 className="text-[1.75rem] md:text-4xl font-extrabold tracking-tight">
             Your <span className="keyword-accent">recurring</span> mistakes
           </h1>
           <p className="mt-2 text-sm text-text-secondary">
@@ -39,8 +39,8 @@ export default function Dashboard() {
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="bg-surface border border-border rounded-card shadow-card p-5 flex flex-col gap-2 rise">
-            <span className="text-[13px] font-semibold text-text-secondary">Games analysed</span>
-            <span className="text-[30px] leading-none font-extrabold font-mono">{totals.games}</span>
+            <span className="text-[0.8125rem] font-semibold text-text-secondary">Games analysed</span>
+            <span className="text-[1.875rem] leading-none font-extrabold font-mono">{totals.games}</span>
             <div className="flex h-2 rounded-full overflow-hidden bg-border mt-1" aria-hidden="true">
               <div className="bg-success" style={{ width: `${(totals.wins / decided) * 100}%` }} />
               <div className="bg-text-secondary/40" style={{ width: `${(totals.draws / decided) * 100}%` }} />
@@ -54,8 +54,8 @@ export default function Dashboard() {
           <StatCard label="Your mistakes" value={totals.mistakes} color="text-mistake" sub={`${(totals.mistakes / n).toFixed(1)} per game`} delay=".1s" />
           <div className="bg-surface border border-border rounded-card shadow-card p-5 flex items-center justify-between gap-3 rise" style={{ "--d": ".15s" }}>
             <div className="flex flex-col gap-2">
-              <span className="text-[13px] font-semibold text-text-secondary">Average accuracy</span>
-              <span className="text-[30px] leading-none font-extrabold font-mono">{avgAccuracy}%</span>
+              <span className="text-[0.8125rem] font-semibold text-text-secondary">Average accuracy</span>
+              <span className="text-[1.875rem] leading-none font-extrabold font-mono">{avgAccuracy}%</span>
             </div>
             <AccuracyRing value={avgAccuracy} />
           </div>
@@ -138,7 +138,7 @@ function MistakeCard({ rank, item, username }) {
 
   return (
     <div className="bg-surface border border-border rounded-card shadow-card card-hover p-5 md:p-6 flex flex-col sm:flex-row gap-5 rise">
-      <div className="sm:w-[200px] shrink-0 flex flex-col gap-2">
+      <div className="sm:w-[12.5rem] shrink-0 flex flex-col gap-2">
         <Board
           id={`mini-${rank}`}
           fen={w.fenBefore}
@@ -147,7 +147,7 @@ function MistakeCard({ rank, item, username }) {
           maxWidth={200}
           showNotation={false}
         />
-        <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-surface-elevated border border-border text-[11px] font-bold">
+        <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-surface-elevated border border-border text-[0.6875rem] font-bold">
           {[["played", "Your move"], ["best", "Engine best"]].map(([k, label]) => (
             <button
               key={k}
@@ -160,7 +160,7 @@ function MistakeCard({ rank, item, username }) {
             </button>
           ))}
         </div>
-        <p className="text-[11px] text-text-secondary text-center font-mono">
+        <p className="text-[0.6875rem] text-text-secondary text-center font-mono">
           {view === "played" ? w.san : w.bestSan || "-"}
         </p>
       </div>
@@ -180,12 +180,12 @@ function MistakeCard({ rank, item, username }) {
         <p className="text-sm text-text-secondary leading-relaxed">{TIPS[item.category]}</p>
 
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-1">
-          <Link to={`/game/${w.gameId}?ply=${w.ply}`} className="text-[13px] font-semibold text-accent hover:text-accent-hover">
+          <Link to={`/game/${w.gameId}?ply=${w.ply}`} className="text-[0.8125rem] font-semibold text-accent hover:text-accent-hover">
             See an example game
           </Link>
           <Link
             to={`/practice?category=${encodeURIComponent(item.category)}`}
-            className="text-[13px] font-semibold text-accent hover:text-accent-hover"
+            className="text-[0.8125rem] font-semibold text-accent hover:text-accent-hover"
           >
             Practice puzzles
           </Link>
@@ -236,8 +236,8 @@ function GameRow({ game }) {
 function StatCard({ label, value, sub, color = "text-text-primary", delay = "0s" }) {
   return (
     <div className="bg-surface border border-border rounded-card shadow-card p-5 flex flex-col gap-2 rise" style={{ "--d": delay }}>
-      <span className="text-[13px] font-semibold text-text-secondary">{label}</span>
-      <span className={`text-[30px] leading-none font-extrabold font-mono ${color}`}>{value}</span>
+      <span className="text-[0.8125rem] font-semibold text-text-secondary">{label}</span>
+      <span className={`text-[1.875rem] leading-none font-extrabold font-mono ${color}`}>{value}</span>
       {sub && <span className="text-xs text-text-secondary">{sub}</span>}
     </div>
   );
@@ -260,7 +260,7 @@ function BackgroundStatus({ username, loaded }) {
             Still analyzing in the background: {job.processed} of {job.total} games
             {minutes ? ` · about ${minutes} min left` : ""}
           </span>
-          <button onClick={stopAnalysis} className="text-[13px] font-semibold text-text-secondary hover:text-text-primary shrink-0">
+          <button onClick={stopAnalysis} className="text-[0.8125rem] font-semibold text-text-secondary hover:text-text-primary shrink-0">
             Stop
           </button>
         </div>
@@ -287,7 +287,7 @@ function BackgroundStatus({ username, loaded }) {
       <div className="flex flex-wrap items-center gap-3">
         <button
           onClick={() => setOpen((o) => !o)}
-          className="btn-secondary-3d px-4 py-2 rounded-input text-[13px]"
+          className="btn-secondary-3d px-4 py-2 rounded-input text-[0.8125rem]"
         >
           Analyze more games
         </button>
@@ -296,7 +296,7 @@ function BackgroundStatus({ username, loaded }) {
             <button
               key={n}
               onClick={() => more(n)}
-              className="btn-emerald-3d px-3 py-2 rounded-input text-[13px]"
+              className="btn-emerald-3d px-3 py-2 rounded-input text-[0.8125rem]"
             >
               +{n}
             </button>

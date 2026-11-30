@@ -59,9 +59,9 @@ function PracticeBody({ session }) {
   return (
     <div className="min-h-screen">
       <Nav />
-      <main className="max-w-[1440px] mx-auto px-6 md:px-16 pt-8 md:pt-12 pb-20 flex flex-col gap-6">
+      <main className="max-w-[90rem] mx-auto px-6 md:px-16 pt-8 md:pt-12 pb-20 flex flex-col gap-6">
         <div>
-          <h1 className="text-[28px] md:text-4xl font-extrabold tracking-tight">Practice your mistakes</h1>
+          <h1 className="text-[1.75rem] md:text-4xl font-extrabold tracking-tight">Practice your mistakes</h1>
           <p className="mt-1 text-sm text-text-secondary">
             Each puzzle is a position from one of your own games. Find the move you missed.
           </p>
@@ -244,7 +244,7 @@ function Puzzle({ puzzle, position, total, username, onNext }) {
 
   return (
     <div className="flex flex-col lg:flex-row items-start gap-8">
-      <div className="w-full lg:w-[560px] shrink-0 flex flex-col gap-4">
+      <div className="w-full lg:w-[min(40rem,50%)] shrink-0 flex flex-col gap-4">
         <Board
           id="puzzle"
           fen={fen}
@@ -252,6 +252,7 @@ function Puzzle({ puzzle, position, total, username, onNext }) {
           arrows={arrows}
           squareStyles={squareStyles}
           allowDragging={canMove}
+          playerColor={puzzle.color}
           onPieceDrop={onPieceDrop}
         />
         <div className="flex flex-wrap items-center gap-2">
@@ -294,7 +295,7 @@ function Puzzle({ puzzle, position, total, username, onNext }) {
             Find the best move for {orientation === "white" ? "White" : "Black"}
           </h2>
           <p className="text-sm text-text-secondary">
-            This is move {puzzle.moveNumber} from your game against {puzzle.opponent}. Drag a piece to play it.
+            This is move {puzzle.moveNumber} from your game against {puzzle.opponent}. Tap a piece to see its moves, then tap a square, or drag it.
           </p>
 
           {message && (
@@ -322,7 +323,7 @@ function Puzzle({ puzzle, position, total, username, onNext }) {
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
               <Link
                 to={`/game/${puzzle.gameId}?ply=${puzzle.ply}`}
-                className="text-[13px] font-semibold text-accent hover:text-accent-hover"
+                className="text-[0.8125rem] font-semibold text-accent hover:text-accent-hover"
               >
                 See it in the full game
               </Link>

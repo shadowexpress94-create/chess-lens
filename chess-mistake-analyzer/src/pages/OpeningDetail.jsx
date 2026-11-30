@@ -23,7 +23,7 @@ export default function OpeningDetail() {
     return (
       <div className="min-h-screen">
         <Nav />
-        <main className="max-w-[1440px] mx-auto px-6 md:px-16 pt-12 text-sm text-text-secondary">Loading opening...</main>
+        <main className="max-w-[90rem] mx-auto px-6 md:px-16 pt-12 text-sm text-text-secondary">Loading opening...</main>
       </div>
     );
   }
@@ -33,7 +33,7 @@ export default function OpeningDetail() {
     return (
       <div className="min-h-screen">
         <Nav />
-        <main className="max-w-[1440px] mx-auto px-6 md:px-16 pt-12 flex flex-col gap-3">
+        <main className="max-w-[90rem] mx-auto px-6 md:px-16 pt-12 flex flex-col gap-3">
           <p className="font-semibold">We couldn't find that opening.</p>
           <Link to="/openings" className="text-sm font-semibold text-accent hover:text-accent-hover">
             Back to openings
@@ -90,7 +90,7 @@ function Detail({ entry, db }) {
   return (
     <div className="min-h-screen">
       <Nav />
-      <main className="max-w-[1440px] mx-auto px-6 md:px-16 pt-6 md:pt-10 pb-20 flex flex-col gap-6">
+      <main className="max-w-[90rem] mx-auto px-6 md:px-16 pt-6 md:pt-10 pb-20 flex flex-col gap-6">
         <div>
           <Link to="/openings" className="text-sm font-medium text-text-secondary hover:text-text-primary">
             ← Back to openings
@@ -100,7 +100,7 @@ function Detail({ entry, db }) {
         </div>
 
         <div className="flex flex-col lg:flex-row items-start gap-8">
-          <div className="w-full lg:w-[560px] shrink-0 flex flex-col gap-4">
+          <div className="w-full lg:w-[min(40rem,50%)] shrink-0 flex flex-col gap-4">
             <Board fen={fens[ply]} id="opening" />
             <div className="flex flex-wrap gap-2">
               {[

@@ -36,8 +36,41 @@ let state = {
 let runId = 0;
 const listeners = new Set();
 
+// Keep the screen from sleeping while games are analysing. This does NOT keep the analysis alive if the
+// user leaves the page or the browser: phones pause a background tab. Finished games are saved one by one,
+// and "Analyze more games" on the dashboard carries on from where it stopped.
+let wakeLock = null;
+async function holdScreen() {
+  try {
+    if (typeof navigator !== "undefined" && "wakeLock" in navigator && !wakeLock) {
+      wakeLock = await navigator.wakeLock.request("screen");
+      wakeLock.addEventListener("release", () => {
+        wakeLock = null;
+      });
+    }
+  } catch {
+    /* not supported, or the browser refused: analysis works the same without it */
+  }
+}
+function releaseScreen() {
+  try {
+    wakeLock?.release();
+  } catch {
+    /* ignore */
+  }
+  wakeLock = null;
+}
+if (typeof document !== "undefined") {
+  // The browser drops the lock when the page is hidden; take it again when the user comes back.
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && isBusy()) holdScreen();
+  });
+}
+
 function set(patch) {
   state = { ...state, ...patch };
+  if (isBusy(state)) holdScreen();
+  else releaseScreen();
   listeners.forEach((l) => l());
 }
 

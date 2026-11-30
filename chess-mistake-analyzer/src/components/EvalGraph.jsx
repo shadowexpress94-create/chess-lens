@@ -26,7 +26,7 @@ export default function EvalGraph({ evals, ply, onSelect, marks }) {
   return (
     <svg
       viewBox={`0 0 ${W} ${H}`}
-      className="w-full h-[110px] cursor-pointer rounded-input border border-border bg-surface"
+      className="w-full h-[6.875rem] cursor-pointer rounded-input border border-border bg-surface"
       onClick={handleClick}
       role="img"
       aria-label="Evaluation graph. Click to jump to a move."

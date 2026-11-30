@@ -7,6 +7,7 @@ import Badge from "../components/Badge";
 import EvalGraph from "../components/EvalGraph";
 import Explainer from "../components/Explainer";
 import { loadSession } from "../lib/store";
+import { getLabGame } from "../lib/labGames";
 import { aiFacts } from "../lib/coaching";
 import { clamp, formatEval, replayGame } from "../lib/chessUtils";
 import { CLASS_INFO, CLASS_ORDER, SEVERITY_OF, countClasses, displayClass } from "../lib/moveClasses";
@@ -19,7 +20,15 @@ export default function GameReview() {
   return <Review key={game.id} game={game} username={session.username} />;
 }
 
-function Review({ game, username }) {
+// A Theory Lab game saved by the "Analyse" button. Same page, but it comes from the lab store and links back to the lab.
+export function LabGameReview() {
+  const { id } = useParams();
+  const game = getLabGame(id);
+  if (!game) return <Navigate to="/theory-lab" replace />;
+  return <Review key={game.id} game={game} username="lab" backTo="/theory-lab" backLabel="← Back to Theory Lab" />;
+}
+
+function Review({ game, username, backTo = "/dashboard", backLabel = "← Back to dashboard" }) {
   const [params] = useSearchParams();
   const replay = useMemo(() => replayGame(game.pgn), [game.pgn]);
   const total = replay.moves.length;
@@ -98,16 +107,16 @@ function Review({ game, username }) {
   const rows = [];
   for (let i = 0; i < total; i += 2) rows.push(i);
 
-  const outcome = { win: "You won", loss: "You lost", draw: "Draw" }[game.outcome];
+  const outcome = { win: "You won", loss: "You lost", draw: "Draw", unfinished: "Game not finished" }[game.outcome];
   const date = game.endTime ? new Date(game.endTime * 1000).toLocaleDateString() : "";
 
   return (
     <div className="min-h-screen">
       <Nav />
-      <main className="max-w-[1440px] mx-auto px-6 md:px-16 pt-6 md:pt-10 pb-20 flex flex-col gap-6">
+      <main className="max-w-[90rem] mx-auto px-6 md:px-16 pt-6 md:pt-10 pb-20 flex flex-col gap-6">
         <div>
-          <Link to="/dashboard" className="text-sm font-medium text-text-secondary hover:text-text-primary">
-            ← Back to dashboard
+          <Link to={backTo} className="text-sm font-medium text-text-secondary hover:text-text-primary">
+            {backLabel}
           </Link>
           <h1 className="mt-3 text-2xl md:text-3xl font-extrabold tracking-tight">
             You ({game.userColor === "w" ? "White" : "Black"}) vs. {game.opponent}. {outcome}.
@@ -118,7 +127,7 @@ function Review({ game, username }) {
         </div>
 
         <div className="flex flex-col lg:flex-row items-start gap-8">
-          <div className="w-full lg:w-[560px] shrink-0 flex flex-col gap-4">
+          <div className="w-full lg:w-[min(40rem,50%)] shrink-0 flex flex-col gap-4">
             <Board fen={fen} orientation={game.userColor === "w" ? "white" : "black"} arrows={arrows} squareStyles={squareStyles} id="review" />
 
             <div className="flex flex-wrap gap-2">
@@ -154,7 +163,7 @@ function Review({ game, username }) {
 
             <div className="bg-surface border border-border rounded-card shadow-card p-5">
               <h3 className="font-semibold text-base mb-3">All moves</h3>
-              <div ref={listRef} className="relative max-h-[360px] overflow-y-auto">
+              <div ref={listRef} className="relative max-h-[22.5rem] overflow-y-auto">
                 {rows.map((i) => (
                   <div key={i} className="grid grid-cols-[2.5rem_1fr_1fr] items-center text-sm">
                     <span className="text-text-secondary pl-1">{i / 2 + 1}.</span>
@@ -181,7 +190,7 @@ function SummaryTable({ game, me, them }) {
       <div className="grid grid-cols-[1fr_5rem_5rem] items-center gap-y-1.5 text-sm">
         <span />
         <span className="text-right font-semibold">You</span>
-        <span className="text-right font-semibold truncate">{game.opponent}</span>
+        <span className="text-right font-semibold truncate pl-2">{game.lab ? (game.opponent.startsWith("Strategic") ? "Engine" : "Stockfish") : game.opponent}</span>
 
         <span className="text-text-secondary">Accuracy</span>
         <span className="text-right font-semibold">{game.accuracy}%</span>
@@ -284,13 +293,15 @@ function MovePanel({ current, ply, move, label, best, evals, game, username, sho
           <button
             type="button"
             onClick={() => setShowBest((v) => !v)}
-            className="text-[13px] font-semibold text-accent hover:text-accent-hover"
+            className="text-[0.8125rem] font-semibold text-accent hover:text-accent-hover"
           >
             {showBest ? "Back to the game" : "Show the better move"}
           </button>
-          <Link to={`/practice?game=${game.id}&ply=${current.ply}`} className="text-[13px] font-semibold text-accent hover:text-accent-hover">
-            Practice this position
-          </Link>
+          {!game.lab && (
+            <Link to={`/practice?game=${game.id}&ply=${current.ply}`} className="text-[0.8125rem] font-semibold text-accent hover:text-accent-hover">
+              Practice this position
+            </Link>
+          )}
         </div>
 
         <Explainer
@@ -308,7 +319,7 @@ function MovePanel({ current, ply, move, label, best, evals, game, username, sho
       <div className="flex flex-wrap items-center gap-2.5">
         <h3 className="font-semibold text-base">{title}</h3>
         {info && (
-          <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full text-white" style={{ background: info.hex }}>
+          <span className="text-[0.6875rem] font-semibold px-2.5 py-1 rounded-full text-white" style={{ background: info.hex }}>
             {info.label}
           </span>
         )}
@@ -328,7 +339,7 @@ function MovePanel({ current, ply, move, label, best, evals, game, username, sho
         <button
           type="button"
           onClick={() => setShowBest((v) => !v)}
-          className="self-start text-[13px] font-semibold text-accent hover:text-accent-hover"
+          className="self-start text-[0.8125rem] font-semibold text-accent hover:text-accent-hover"
         >
           {showBest ? "Back to the game" : "Show the engine's move"}
         </button>

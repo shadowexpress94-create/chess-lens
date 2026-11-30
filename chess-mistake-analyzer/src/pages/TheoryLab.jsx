@@ -3,8 +3,10 @@ import { useSearchParams } from "react-router-dom";
 import { Chess } from "chess.js";
 import Nav from "../components/Nav";
 import Board from "../components/Board";
+import LabAnalysis from "../components/LabAnalysis";
 import { StrategicChessEngine } from "../lib/strategicEngine";
 import { evaluatePosition } from "../lib/engineWorker";
+import { analyseLabGame, buildPgn, outcomeFor, pgnResult } from "../lib/labGames";
 
 const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
@@ -109,6 +111,10 @@ export default function TheoryLab() {
   const [fenOpen, setFenOpen] = useState(false);
   const [fenError, setFenError] = useState("");
   const [presetId, setPresetId] = useState(fenParam ? null : "start");
+
+  // Post-game analysis: phase is idle | running | done | error. runRef drops results of a game that was since reset.
+  const [analysis, setAnalysis] = useState({ phase: "idle", progress: 0, record: null, error: "" });
+  const analysisRun = useRef(0);
 
   // The Strategic Engine runs in a Web Worker; if that cannot start we fall back to running it on the page.
   const workerRef = useRef(null);
@@ -225,6 +231,8 @@ export default function TheoryLab() {
   }, [fen, userSide, depth, opponent, sfLevel, askStrategic, askStockfish]);
 
   function load(nextBase, side) {
+    analysisRun.current++;
+    setAnalysis({ phase: "idle", progress: 0, record: null, error: "" });
     resetEngines();
     setThinking(false);
     setBaseFen(nextBase);
@@ -273,6 +281,42 @@ export default function TheoryLab() {
     setHistory(h);
     setFen(h.length ? h[h.length - 1].fenAfter : baseFen);
     setTelemetry(null);
+    analysisRun.current++;
+    setAnalysis({ phase: "idle", progress: 0, record: null, error: "" });
+  }
+
+  async function analyseGameNow() {
+    if (analysis.phase === "running") return;
+    if (history.length < 2) {
+      setAnalysis({ phase: "error", progress: 0, record: null, error: "Play a couple of moves first, then analyse the game." });
+      return;
+    }
+    const run = ++analysisRun.current;
+    const level = SF_LEVELS.find((l) => l.id === sfLevel);
+    const engineName = opponent === "stockfish" ? `Stockfish (${level.label})` : "Strategic Engine";
+    setAnalysis({ phase: "running", progress: 0, record: null, error: "" });
+    try {
+      const pgn = buildPgn({
+        baseFen,
+        sans: history.map((h) => h.san),
+        white: userSide === "w" ? "You" : engineName,
+        black: userSide === "b" ? "You" : engineName,
+        result: pgnResult(fen),
+      });
+      const record = await analyseLabGame({
+        pgn,
+        userColor: userSide,
+        outcome: outcomeFor(fen, userSide),
+        opponent: engineName,
+        openingName: presetId && presetId !== "start" ? PRESETS.find((p) => p.id === presetId)?.label : openingName || undefined,
+        onProgress: (n, total) => {
+          if (analysisRun.current === run) setAnalysis((a) => (a.phase === "running" ? { ...a, progress: n / total } : a));
+        },
+      });
+      if (analysisRun.current === run) setAnalysis({ phase: "done", progress: 1, record, error: "" });
+    } catch (err) {
+      if (analysisRun.current === run) setAnalysis({ phase: "error", progress: 0, record: null, error: err?.message === "cancelled" ? "The analysis was interrupted. Try again." : "The analysis failed. Try again." });
+    }
   }
 
   function onPieceDrop({ sourceSquare, targetSquare }) {
@@ -333,7 +377,7 @@ export default function TheoryLab() {
   return (
     <div className="min-h-screen">
       <Nav />
-      <main className="max-w-[1320px] mx-auto px-4 sm:px-6 md:px-12 pt-8 md:pt-10 pb-20 flex flex-col gap-8 view-animate">
+      <main className="max-w-[90rem] mx-auto px-4 sm:px-6 md:px-12 pt-8 md:pt-10 pb-20 flex flex-col gap-8 view-animate">
         <div>
           <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-surface border border-border text-xs font-semibold text-text-secondary mb-3">
             <span className="w-2 h-2 rounded-full bg-accent" />
@@ -342,7 +386,7 @@ export default function TheoryLab() {
           <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight">
             Theory <span className="keyword-accent">Lab</span>
           </h1>
-          <p className="mt-2 text-sm text-text-secondary max-w-[680px]">
+          <p className="mt-2 text-sm text-text-secondary max-w-[42.5rem]">
             Play an unbalanced opening against the Strategic Engine, which commits to a plan and tells you what it is doing,
             or test yourself against Stockfish. Both run in your browser.
           </p>
@@ -350,7 +394,7 @@ export default function TheoryLab() {
 
         <div className="flex flex-col lg:flex-row items-start gap-8">
           {/* Board column */}
-          <div className="w-full lg:w-[560px] shrink-0 flex flex-col gap-4">
+          <div className="w-full lg:w-[min(40rem,50%)] shrink-0 flex flex-col gap-4">
             <div className="flex items-center justify-between gap-3 text-sm">
               <span className={`inline-flex items-center gap-2 font-semibold ${status.over ? "text-accent" : ""}`}>
                 <span className={`w-2 h-2 rounded-full ${thinking ? "bg-mistake animate-pulse" : "bg-accent"}`} />
@@ -361,7 +405,7 @@ export default function TheoryLab() {
               </span>
             </div>
 
-            <Board id="lab" fen={fen} orientation={orientation} arrows={arrows} squareStyles={squareStyles} allowDragging={!thinking && !status.over} onPieceDrop={onPieceDrop} />
+            <Board id="lab" fen={fen} orientation={orientation} arrows={arrows} squareStyles={squareStyles} allowDragging={!thinking && !status.over} playerColor={userSide} onPieceDrop={onPieceDrop} />
 
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={undo} disabled={thinking || history.length === 0} className="btn-secondary-3d px-4 py-2 rounded-input text-sm disabled:opacity-40 disabled:pointer-events-none">
@@ -375,6 +419,14 @@ export default function TheoryLab() {
               </button>
               <button type="button" onClick={() => setFenOpen((o) => !o)} className="btn-secondary-3d px-4 py-2 rounded-input text-sm">
                 Load FEN
+              </button>
+              <button
+                type="button"
+                onClick={analyseGameNow}
+                disabled={thinking || history.length < 4 || analysis.phase === "running"}
+                className="btn-secondary-3d px-4 py-2 rounded-input text-sm disabled:opacity-40 disabled:pointer-events-none"
+              >
+                Analyse
               </button>
             </div>
 
@@ -391,6 +443,17 @@ export default function TheoryLab() {
                   Load position
                 </button>
               </form>
+            )}
+
+            {(status.over || analysis.phase !== "idle") && (
+              <LabAnalysis
+                phase={analysis.phase}
+                progress={analysis.progress}
+                record={analysis.record}
+                error={analysis.error}
+                onAnalyse={analyseGameNow}
+                over={status.over}
+              />
             )}
           </div>
 
@@ -525,7 +588,7 @@ export default function TheoryLab() {
                   )}
 
                   {telemetry.depth > 0 && (
-                    <p className="text-[11px] text-text-secondary font-mono">
+                    <p className="text-[0.6875rem] text-text-secondary font-mono">
                       depth {telemetry.depth}
                       {telemetry.nodes ? ` · ${telemetry.nodes.toLocaleString()} nodes` : ""}
                     </p>
@@ -533,7 +596,7 @@ export default function TheoryLab() {
 
                   {telemetry.candidates?.length > 0 && (
                     <div className="rounded-input border border-border overflow-hidden">
-                      <div className="px-3 py-1.5 bg-surface-elevated text-[11px] font-semibold text-text-secondary">Candidate moves it weighed</div>
+                      <div className="px-3 py-1.5 bg-surface-elevated text-[0.6875rem] font-semibold text-text-secondary">Candidate moves it weighed</div>
                       {telemetry.candidates.map((c) => (
                         <div key={c.san} className="flex items-center justify-between px-3 py-1.5 border-t border-border text-xs font-mono">
                           <span className={c.san === telemetry.move.san ? "font-bold text-accent" : ""}>{c.san}</span>
@@ -552,7 +615,7 @@ export default function TheoryLab() {
               {history.length === 0 ? (
                 <p className="text-sm text-text-secondary">No moves yet.</p>
               ) : (
-                <div className="grid grid-cols-[2.5rem_1fr_1fr] gap-y-0.5 text-sm font-mono">
+                <div className="grid grid-cols-[2.5rem_1fr_1fr] gap-y-0.5 text-sm font-mono max-h-72 overflow-y-auto">
                   {pairs.map((r) => (
                     <div key={r.n} className="contents">
                       <span className="text-text-secondary py-1">{r.n}.</span>

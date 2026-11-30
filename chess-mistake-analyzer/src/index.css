@@ -50,14 +50,30 @@
 }
 
 @layer base {
+  /* Everything in Tailwind is sized in rem, so changing this one number scales the whole site like a zoom:
+     a little smaller on phones so more fits, larger on wide screens so the page fills the width. */
   html {
     color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    font-size: clamp(13px, 3.4vw, 15px);
+  }
+  @media (min-width: 640px) {
+    html {
+      font-size: 16px;
+    }
+  }
+  @media (min-width: 1280px) {
+    html {
+      font-size: clamp(16px, calc(0.55vw + 9px), 24px);
+    }
   }
   html.dark {
     color-scheme: dark;
   }
   body {
     @apply bg-background text-text-primary font-sans antialiased transition-colors duration-200;
+    overflow-x: clip; /* a stray wide element should never make the page scroll sideways */
   }
   :focus-visible {
     outline: 2px solid rgb(var(--accent));
@@ -123,6 +139,16 @@
     border-radius: 0.35em;
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
+  }
+
+  /* The board fills its column. On wide screens it is also capped so it never grows taller than the window. */
+  .board-fit {
+    width: 100%;
+  }
+  @media (min-width: 1024px) {
+    .board-fit-auto {
+      max-width: min(100%, max(18rem, calc(100svh - 17rem)));
+    }
   }
 
   .view-animate {

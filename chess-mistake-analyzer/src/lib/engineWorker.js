@@ -74,9 +74,27 @@ function handleLine(w, e) {
   }
 }
 
+// The timeout must only count time the page was actually on screen. If the user switches apps, the browser
+// freezes timers and workers; on return the overdue timer would fire at once and cut the search short.
+let shownAt = typeof performance !== "undefined" ? performance.now() : 0;
+if (typeof document !== "undefined") {
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) shownAt = performance.now();
+  });
+}
+
+function arm(w, job) {
+  job.timer = setTimeout(() => {
+    if (w.job !== job) return;
+    const hidden = typeof document !== "undefined" && document.hidden;
+    if (hidden || performance.now() - shownAt < JOB_TIMEOUT_MS) arm(w, job);
+    else w.engine.postMessage("stop");
+  }, JOB_TIMEOUT_MS);
+}
+
 function run(w, job) {
   w.job = job;
-  job.timer = setTimeout(() => w.engine.postMessage("stop"), JOB_TIMEOUT_MS);
+  arm(w, job);
   w.engine.postMessage(`position fen ${job.fen}`);
   w.engine.postMessage(`go depth ${job.depth}`);
 }

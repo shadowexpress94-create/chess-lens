@@ -17,7 +17,7 @@ export default function Nav() {
 
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-surface/90 backdrop-blur-md transition-colors duration-200">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-16 py-2.5 min-h-16 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <div className="max-w-[90rem] mx-auto px-4 sm:px-6 md:px-16 py-2.5 min-h-16 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <Link to="/" className="flex items-center gap-2.5 group">
           <span className="w-9 h-9 rounded-xl bg-accent text-white flex items-center justify-center shadow-[0_2px_0_var(--btn-shadow)] transition-transform duration-200 group-hover:scale-105">
             <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

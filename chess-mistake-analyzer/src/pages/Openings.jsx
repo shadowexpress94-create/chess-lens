@@ -33,9 +33,9 @@ export default function Openings() {
   return (
     <div className="min-h-screen">
       <Nav />
-      <main className="max-w-[1440px] mx-auto px-6 md:px-16 pt-8 md:pt-12 pb-20 flex flex-col gap-10">
+      <main className="max-w-[90rem] mx-auto px-6 md:px-16 pt-8 md:pt-12 pb-20 flex flex-col gap-10">
         <div>
-          <h1 className="text-[28px] md:text-4xl font-extrabold tracking-tight">Openings</h1>
+          <h1 className="text-[1.75rem] md:text-4xl font-extrabold tracking-tight">Openings</h1>
           <p className="mt-1 text-sm text-text-secondary">
             {games.length
               ? "How your openings are doing, and ones that may suit how you play."
@@ -76,13 +76,13 @@ export default function Openings() {
                     return (
                       <div key={s.name} className="bg-surface border border-border rounded-card shadow-card p-5 flex flex-col gap-2">
                         <div className="flex items-center justify-between gap-3">
-                          <h4 className="font-semibold text-[17px]">{s.name}</h4>
+                          <h4 className="font-semibold text-[1.0625rem]">{s.name}</h4>
                           <span className="text-xs text-text-secondary">{entry.eco}</span>
                         </div>
                         <p className="text-sm text-text-secondary leading-relaxed">{s.why}</p>
                         <Link
                           to={`/openings/${entry.slug}`}
-                          className="self-start text-[13px] font-semibold text-accent hover:text-accent-hover"
+                          className="self-start text-[0.8125rem] font-semibold text-accent hover:text-accent-hover"
                         >
                           Learn this opening
                         </Link>
@@ -103,10 +103,10 @@ export default function Openings() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search by name or ECO code, e.g. Sicilian or B90"
             aria-label="Search openings"
-            className="w-full max-w-[520px] px-4 py-3 rounded-input border border-border bg-surface text-sm placeholder:text-text-secondary focus:outline-none focus:ring-2 focus:ring-accent"
+            className="w-full max-w-[32.5rem] px-4 py-3 rounded-input border border-border bg-surface text-sm placeholder:text-text-secondary focus:outline-none focus:ring-2 focus:ring-accent"
           />
           {query.trim() && (
-            <div className="bg-surface border border-border rounded-card shadow-card overflow-hidden max-w-[720px]">
+            <div className="bg-surface border border-border rounded-card shadow-card overflow-hidden max-w-[45rem]">
               {results.length === 0 && <p className="p-4 text-sm text-text-secondary">No openings match that search.</p>}
               {results.map((e) => (
                 <Link
@@ -141,7 +141,7 @@ function OpeningList({ title, rows }) {
               {r.games >= 3 && r.winRate < 40 ? " · needs work" : ""}
             </p>
           </div>
-          <Link to={`/openings/${r.slug}`} className="shrink-0 text-[13px] font-semibold text-accent hover:text-accent-hover">
+          <Link to={`/openings/${r.slug}`} className="shrink-0 text-[0.8125rem] font-semibold text-accent hover:text-accent-hover">
             Learn
           </Link>
         </div>

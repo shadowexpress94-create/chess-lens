@@ -9,7 +9,7 @@ const STYLES = {
 export default function Badge({ label, count }) {
   const style = STYLES[label] || "bg-accent-soft text-accent";
   return (
-    <span className={`${style} text-[11px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap`}>
+    <span className={`${style} text-[0.6875rem] font-bold px-2.5 py-1 rounded-full whitespace-nowrap`}>
       {count != null ? `${count} ${count === 1 ? label.toLowerCase() : label === "Inaccuracy" ? "inaccuracies" : label.toLowerCase() + "s"}` : label}
     </span>
   );

@@ -36,8 +36,8 @@ export default function Analyzing() {
       <Nav />
       <main className="flex-1 flex flex-col items-center pt-16 md:pt-24 px-6 md:px-16 text-center gap-8">
         <div>
-          <h1 className="text-[32px] font-extrabold tracking-tight">Analyzing your <span className="keyword-accent">games</span>...</h1>
-          <p className="mt-2 text-sm text-text-secondary max-w-[520px]">
+          <h1 className="text-[2rem] font-extrabold tracking-tight">Analyzing your <span className="keyword-accent">games</span>...</h1>
+          <p className="mt-2 text-sm text-text-secondary max-w-[32.5rem]">
             {error
               ? error
               : job.total
@@ -56,7 +56,7 @@ export default function Analyzing() {
             Back to start
           </button>
         ) : (
-          <div className="w-full max-w-[600px] h-2.5 bg-border rounded-full overflow-hidden">
+          <div className="w-full max-w-[37.5rem] h-2.5 bg-border rounded-full overflow-hidden">
             <div className="h-full bg-accent rounded-full transition-all duration-300 shimmer" style={{ width: `${overall}%` }} />
           </div>
         )}

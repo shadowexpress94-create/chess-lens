@@ -38,7 +38,7 @@ export default function Explainer({ request, cacheKey, label = "See deeper expla
         type="button"
         onClick={toggle}
         aria-expanded={open}
-        className="self-start text-[13px] font-semibold text-accent hover:text-accent-hover"
+        className="self-start text-[0.8125rem] font-semibold text-accent hover:text-accent-hover"
       >
         {open ? "Hide explanation" : label}
       </button>
@@ -55,7 +55,7 @@ export default function Explainer({ request, cacheKey, label = "See deeper expla
                   setOpen(false);
                   setError(null);
                 }}
-                className="self-start text-[13px] font-semibold text-accent hover:text-accent-hover"
+                className="self-start text-[0.8125rem] font-semibold text-accent hover:text-accent-hover"
               >
                 Close and try again
               </button>

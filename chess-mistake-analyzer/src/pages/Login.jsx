@@ -29,10 +29,10 @@ export default function Login() {
   return (
     <div className="min-h-screen flex flex-col">
       <Nav backLink={{ to: "/", label: "Back" }} />
-      <main className="flex-1 flex items-start justify-center pt-24 px-16">
+      <main className="flex-1 flex items-start justify-center pt-16 sm:pt-24 px-4 sm:px-16">
         <form
           onSubmit={handleSubmit}
-          className="w-[440px] bg-surface border border-border rounded-card shadow-card shadow-card p-10 flex flex-col gap-5"
+          className="w-full max-w-[27.5rem] bg-surface border border-border rounded-card shadow-card shadow-card p-6 sm:p-10 flex flex-col gap-5"
         >
           <div>
             <h1 className="text-xl font-bold">{mode === "signup" ? "Create an account" : "Sign in"}</h1>
@@ -42,7 +42,7 @@ export default function Login() {
           </div>
 
           <div>
-            <label className="text-[13px] font-medium text-text-secondary">Email</label>
+            <label className="text-[0.8125rem] font-medium text-text-secondary">Email</label>
             <input
               type="email"
               required
@@ -53,7 +53,7 @@ export default function Login() {
           </div>
 
           <div>
-            <label className="text-[13px] font-medium text-text-secondary">Password</label>
+            <label className="text-[0.8125rem] font-medium text-text-secondary">Password</label>
             <input
               type="password"
               required
@@ -66,7 +66,7 @@ export default function Login() {
 
           {mode === "signup" && (
             <div>
-              <label className="text-[13px] font-medium text-text-secondary">
+              <label className="text-[0.8125rem] font-medium text-text-secondary">
                 chess.com username (optional)
               </label>
               <input
@@ -90,7 +90,7 @@ export default function Login() {
           <button
             type="button"
             onClick={() => setMode(mode === "signup" ? "login" : "signup")}
-            className="text-[13px] text-text-secondary hover:text-text-primary"
+            className="text-[0.8125rem] text-text-secondary hover:text-text-primary"
           >
             {mode === "signup" ? "Already have an account? Sign in" : "New here? Create an account"}
           </button>
