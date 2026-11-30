@@ -54,15 +54,15 @@ export function buildPgn({ baseFen, sans, white, black, result }) {
 }
 
 /** How the finished (or abandoned) position reads for the player: win | loss | draw | unfinished. */
-export function outcomeFor(fen, userSide) {
-  const c = new Chess(fen);
+export function outcomeFor(game, userSide) {
+  const c = typeof game === "string" ? new Chess(game) : game;
   if (c.isCheckmate()) return c.turn() === userSide ? "loss" : "win"; // the side to move is the one mated
   if (c.isGameOver()) return "draw";
   return "unfinished";
 }
 
-export const pgnResult = (fen) => {
-  const c = new Chess(fen);
+export const pgnResult = (game) => {
+  const c = typeof game === "string" ? new Chess(game) : game;
   if (c.isCheckmate()) return c.turn() === "w" ? "0-1" : "1-0";
   return c.isGameOver() ? "1/2-1/2" : "*";
 };

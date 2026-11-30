@@ -77,6 +77,19 @@ function lsGet(key, fallback, allowed) {
   }
 }
 
+// Rebuild the game from its start so chess.js can see earlier positions (needed for threefold repetition).
+function replayGame(baseFen, moves) {
+  const c = new Chess(baseFen);
+  for (const m of moves) {
+    try {
+      c.move(m.san);
+    } catch {
+      break;
+    }
+  }
+  return c;
+}
+
 export default function TheoryLab() {
   const [params] = useSearchParams();
   const fenParam = params.get("fen");
@@ -195,7 +208,7 @@ export default function TheoryLab() {
 
   // Whenever it is the engine's turn, let it move.
   useEffect(() => {
-    const chess = new Chess(fen);
+    const chess = replayGame(baseFen, history);
     if (chess.isGameOver() || chess.turn() === userSide) return;
 
     let cancelled = false;
@@ -301,12 +314,12 @@ export default function TheoryLab() {
         sans: history.map((h) => h.san),
         white: userSide === "w" ? "You" : engineName,
         black: userSide === "b" ? "You" : engineName,
-        result: pgnResult(fen),
+        result: pgnResult(replayGame(baseFen, history)),
       });
       const record = await analyseLabGame({
         pgn,
         userColor: userSide,
-        outcome: outcomeFor(fen, userSide),
+        outcome: outcomeFor(replayGame(baseFen, history), userSide),
         opponent: engineName,
         openingName: presetId && presetId !== "start" ? PRESETS.find((p) => p.id === presetId)?.label : openingName || undefined,
         onProgress: (n, total) => {
@@ -321,7 +334,7 @@ export default function TheoryLab() {
 
   function onPieceDrop({ sourceSquare, targetSquare }) {
     if (thinking || !targetSquare) return false;
-    const chess = new Chess(fen);
+    const chess = replayGame(baseFen, history);
     if (chess.turn() !== userSide || chess.isGameOver()) return false;
     let move;
     try {
@@ -350,7 +363,7 @@ export default function TheoryLab() {
   }, [showArrow, telemetry, last, userSide]);
 
   const status = useMemo(() => {
-    const c = new Chess(fen);
+    const c = replayGame(baseFen, history);
     if (c.isCheckmate()) return { over: true, text: `Checkmate. ${c.turn() === "w" ? "Black" : "White"} wins.` };
     if (c.isStalemate()) return { over: true, text: "Draw by stalemate." };
     if (c.isThreefoldRepetition()) return { over: true, text: "Draw by repetition." };
@@ -358,7 +371,7 @@ export default function TheoryLab() {
     if (c.isDraw()) return { over: true, text: "Game drawn." };
     if (thinking) return { over: false, text: opponent === "stockfish" ? "Stockfish is thinking..." : "Engine is formulating a plan..." };
     return { over: false, text: `${c.inCheck() ? "Check. " : ""}${c.turn() === userSide ? "Your move." : "Engine to move."}` };
-  }, [fen, thinking, userSide, opponent]);
+  }, [fen, history, baseFen, thinking, userSide, opponent]);
 
   const pairs = useMemo(() => {
     const first = new Chess(baseFen);
