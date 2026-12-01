@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Landing from "./pages/Landing";
 import Analyzing from "./pages/Analyzing";
@@ -9,10 +10,18 @@ import OpeningDetail from "./pages/OpeningDetail";
 import Login from "./pages/Login";
 import TheoryLab from "./pages/TheoryLab";
 import RequireAuth from "./components/RequireAuth";
+import { useAuth } from "./lib/auth";
+import { resumeInterrupted } from "./lib/analysisJob";
 
 const guard = (el) => <RequireAuth>{el}</RequireAuth>;
 
 export default function App() {
+  const { user, ready } = useAuth();
+  // Pick up an analysis that was cut off (page killed, phone slept) as soon as the user is signed in.
+  useEffect(() => {
+    if (ready && user) resumeInterrupted();
+  }, [ready, user]);
+
   return (
     <BrowserRouter>
       <Routes>

@@ -63,8 +63,49 @@ function releaseScreen() {
 if (typeof document !== "undefined") {
   // The browser drops the lock when the page is hidden; take it again when the user comes back.
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && isBusy()) holdScreen();
+    if (document.hidden) return;
+    if (isBusy()) holdScreen();
+    else resumeInterrupted();
   });
+  window.addEventListener("online", () => {
+    if (!isBusy()) resumeInterrupted();
+  });
+}
+
+// A marker for a job that has not finished. If the phone kills the page or the network drops while the
+// user is in another app, the job picks up where it stopped (finished games are already saved) the next
+// time the app is opened or comes back to the front.
+const MARKER_KEY = "chesslens_job_v1";
+const MARKER_MAX_AGE = 24 * 3600 * 1000;
+const MAX_RESUMES = 6;
+function readMarker() {
+  try {
+    const m = JSON.parse(localStorage.getItem(MARKER_KEY) || "null");
+    return m && m.username && Date.now() - m.at < MARKER_MAX_AGE ? m : null;
+  } catch {
+    return null;
+  }
+}
+function writeMarker(m) {
+  try {
+    if (m) localStorage.setItem(MARKER_KEY, JSON.stringify(m));
+    else localStorage.removeItem(MARKER_KEY);
+  } catch {
+    /* private mode: no resume, everything else works */
+  }
+}
+
+/** Continue an interrupted job. Safe to call any time: it does nothing unless one was interrupted. */
+export function resumeInterrupted() {
+  const m = readMarker();
+  if (!m || isBusy() || state.status === "done") return false;
+  if ((m.tries || 0) >= MAX_RESUMES) {
+    writeMarker(null);
+    return false;
+  }
+  writeMarker({ ...m, tries: (m.tries || 0) + 1 });
+  startAnalysis({ username: m.username, maxGames: m.maxGames, resumed: true });
+  return true;
 }
 
 function set(patch) {
@@ -88,9 +129,10 @@ export function useJob(selector = (s) => s) {
 export const isBusy = (s = state) => s.status === "fetching" || s.status === "running";
 
 /** Start (or restart) analysing. Calling it again with the same request while it runs does nothing. */
-export function startAnalysis({ username, maxGames }) {
+export function startAnalysis({ username, maxGames, resumed = false }) {
   const key = `${username.toLowerCase()}|${maxGames}`;
   if (isBusy() && state.key === key) return;
+  if (!resumed) writeMarker({ username, maxGames, at: Date.now(), tries: 0 });
 
   const id = ++runId;
   clearQueue();
@@ -108,7 +150,10 @@ export function startAnalysis({ username, maxGames }) {
     saveFailed: false,
   });
   run(id, username, maxGames).catch((err) => {
-    if (id === runId) set({ status: "error", error: err.message || "Something went wrong fetching your games." });
+    if (id !== runId) return;
+    // A wrong username or an empty account will not fix itself, so do not retry those.
+    if (/No standard chess games|Nothing was analyzed/.test(err.message || "")) writeMarker(null);
+    set({ status: "error", error: err.message || "Something went wrong fetching your games." });
   });
 }
 
@@ -117,6 +162,7 @@ export function stopAnalysis() {
   if (!isBusy()) return;
   runId++;
   clearQueue();
+  writeMarker(null);
   set({ status: state.games > 0 ? "stopped" : "idle", etaSeconds: null, partial: 0 });
 }
 
@@ -208,6 +254,7 @@ async function run(id, username, maxGames) {
 
   if (count() === 0) throw new Error("Nothing was analyzed.");
   const persisted = commit(true);
+  writeMarker(null);
   set({ status: "done", partial: 0, etaSeconds: null, saveFailed: !persisted });
 }
 
