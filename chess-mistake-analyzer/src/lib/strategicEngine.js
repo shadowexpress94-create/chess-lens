@@ -1203,7 +1203,7 @@ class Searcher {
   }
 }
 
-function legalRootMoves(pos) {
+function legalRootMoves(pos, exclude) {
   const us = pos.turn;
   const tmp = new Int32Array(256);
   const n = gen(pos, tmp, false);
@@ -1213,16 +1213,20 @@ function legalRootMoves(pos) {
     if (!attacked(pos, pos.ksq[us === 1 ? 0 : 1], -us)) out.push(tmp[i]);
     unmake(pos, tmp[i]);
   }
+  if (exclude && exclude.size) {
+    const kept = out.filter((m) => !exclude.has(sqName(mFrom(m)) + sqName(mTo(m)) + (mPromo(m) ? TYPE[mPromo(m)] : "")));
+    if (kept.length) return kept; // never exclude every move
+  }
   return out;
 }
 
-function iterate(pos, maxDepth, budgetMs) {
+function iterate(pos, maxDepth, budgetMs, exclude) {
   ttAge = (ttAge + 1) & 255;
   KILLERS.fill(0);
   for (let i = 0; i < HISTORY.length; i++) HISTORY[i] >>= 2; // history ages between moves
   const search = new Searcher(pos, performance.now() + budgetMs, pos.turn);
   const snap = { b: pos.b.slice(), turn: pos.turn, castling: pos.castling, ep: pos.ep, ksq: pos.ksq.slice(), half: pos.half, h1: pos.h1, h2: pos.h2, sp: pos.sp, n: pos.n };
-  let moves = legalRootMoves(pos);
+  let moves = legalRootMoves(pos, exclude);
   // Order the first iteration: captures first.
   moves.sort((a, c) => ((c >> 15) & 7) * 16 - ((c >> 12) & 7) - (((a >> 15) & 7) * 16 - ((a >> 12) & 7)));
   let result = null;
@@ -1290,7 +1294,8 @@ export class StrategicChessEngine {
     return ply;
   }
 
-  chooseMove(fen, depth = 3) {
+  /** `memory` (optional) is the shared memory for this position: { avoid: [uci], book: { uci: { g, p } } }. */
+  chooseMove(fen, depth = 3, memory = null) {
     const chess = new Chess(fen);
     const normFen = chess.fen();
     const legalSan = chess.moves({ verbose: true });
@@ -1302,6 +1307,8 @@ export class StrategicChessEngine {
     const ply = this.rememberHistory(normFen, pos);
     const maxDepth = MAX_DEPTH[d - 1];
     const budget = BUDGET_MS[d - 1];
+    const avoid = new Set(memory?.avoid || []);
+    const notes = [];
 
     if (legalSan.length === 1) {
       const m = legalSan[0];
@@ -1310,15 +1317,34 @@ export class StrategicChessEngine {
     }
 
     // 1. Imbalance book, but only if the search agrees the move is not a real concession.
-    const hits = (IMBALANCE_BOOK.get(posKey(normFen)) || []).filter((b) => legalSan.some((x) => x.san === b.reply));
+    const hits = (IMBALANCE_BOOK.get(posKey(normFen)) || []).filter((b) => {
+      const x = legalSan.find((l) => l.san === b.reply);
+      return x && !avoid.has(x.from + x.to + (x.promotion || ""));
+    });
     if (hits.length) {
-      const pick = hits[Math.floor(Math.random() * hits.length)];
+      // Lean towards book moves that have scored well for the engine in everybody's games.
+      const weights = hits.map((b) => {
+        const x = legalSan.find((l) => l.san === b.reply);
+        const st = memory?.book?.[x.from + x.to + (x.promotion || "")];
+        return 0.3 + (st ? (st.p + 1) / (2 * st.g + 2) : 0.5);
+      });
+      let r = Math.random() * weights.reduce((a, c) => a + c, 0);
+      let pick = hits[hits.length - 1];
+      for (let i = 0; i < hits.length; i++) {
+        r -= weights[i];
+        if (r <= 0) {
+          pick = hits[i];
+          break;
+        }
+      }
       const m = legalSan.find((x) => x.san === pick.reply);
-      const check = iterate(pos, 6, 350);
+      const st = memory?.book?.[m.from + m.to + (m.promotion || "")];
+      if (st && st.g >= 2) notes.push(`Shared memory: this book move has scored ${Math.round(((st.p / 2) / st.g) * 100)}% over ${st.g} games.`);
+      const check = iterate(pos, 6, 350, avoid);
       const entry = check.result?.scored.find((s) => mFrom(s.m) === nameSq(m.from) && mTo(s.m) === nameSq(m.to));
       if (!check.result || (entry && entry.exact)) {
         this.plan = { theme: pick.theme, movesLeft: PLAN_LENGTH, color, fromBook: true };
-        return this.pack(m, "OPENING_IMBALANCE", null, 0, check.nodes, [], `Book: ${pick.name}`, normFen);
+        return this.pack(m, "OPENING_IMBALANCE", null, 0, check.nodes, [], `Book: ${pick.name}.${notes.length ? " " + notes.join(" ") : ""}`, normFen);
       }
     }
 
@@ -1327,7 +1353,11 @@ export class StrategicChessEngine {
     const plan = this.plan;
 
     // 3. The search decides what is objectively good.
-    const run = iterate(pos, maxDepth, budget);
+    const run = iterate(pos, maxDepth, budget, avoid);
+    if (avoid.size) {
+      const skipped = legalSan.filter((x) => avoid.has(x.from + x.to + (x.promotion || "")));
+      if (skipped.length && legalSan.length > skipped.length) notes.push(`Shared memory: skipping ${skipped.map((x) => x.san).join(", ")}, which lost material in earlier games.`);
+    }
     if (!run.result) return this.pack(legalSan[0], "STRATEGIC_BUILDUP", 0, 0, run.nodes, [], "No time to search", normFen);
     const { scored, depth: reached } = run.result;
     const top = scored[0];
@@ -1370,6 +1400,7 @@ export class StrategicChessEngine {
     }
 
     plan.movesLeft = Math.max(0, plan.movesLeft - 1);
+    if (notes.length) reason += " " + notes.join(" ");
     const candidates = scored.filter((s) => s.exact).slice(0, 4);
 
     // Remember the position after our move for repetition detection next turn.

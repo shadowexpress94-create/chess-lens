@@ -1,15 +1,18 @@
 // The AI coach. The browser never talks to Gemini directly: it asks the ChessLens server, which
 // holds the API key. (A key placed in front-end code can be read by anyone who opens the site.)
 
+import { getIdToken } from "./auth";
+
 const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:4000/api";
 
 /** `body` is { kind: "move" | "category" | "opening", ...facts }. Returns the explanation text. */
 export async function askCoach(body) {
   let res;
+  const token = await getIdToken();
   try {
     res = await fetch(`${API_BASE}/ai/explain`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify(body),
     });
   } catch {

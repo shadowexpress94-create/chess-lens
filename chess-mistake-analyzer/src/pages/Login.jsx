@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import Nav from "../components/Nav";
-import { login, signup } from "../lib/api";
+import { login, signup, useAuth } from "../lib/auth";
 
 export default function Login() {
   const [mode, setMode] = useState("login"); // "login" | "signup"
@@ -9,20 +9,30 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [chesscomUsername, setChesscomUsername] = useState("");
   const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+  const { user } = useAuth();
+  const from = location.state?.from;
+  const backTo = from ? `${from.pathname}${from.search || ""}` : "/";
+
+  if (user) return <Navigate to={backTo} replace />;
 
   async function handleSubmit(e) {
     e.preventDefault();
     setError(null);
+    setBusy(true);
     try {
       if (mode === "signup") {
         await signup(email, password, chesscomUsername || undefined);
       } else {
         await login(email, password);
       }
-      navigate("/");
+      navigate(backTo, { replace: true });
     } catch (err) {
       setError(err.message);
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -37,7 +47,7 @@ export default function Login() {
           <div>
             <h1 className="text-xl font-bold">{mode === "signup" ? "Create an account" : "Sign in"}</h1>
             <p className="mt-1 text-sm text-text-secondary">
-              Save your analysis history across visits.
+              Sign in to analyse games, play the Theory Lab and keep your history.
             </p>
           </div>
 
@@ -82,9 +92,10 @@ export default function Login() {
 
           <button
             type="submit"
-            className="btn-emerald-3d w-full py-3.5 rounded-input text-sm"
+            disabled={busy}
+            className="btn-emerald-3d w-full py-3.5 rounded-input text-sm disabled:opacity-60"
           >
-            {mode === "signup" ? "Create account" : "Sign in"}
+            {busy ? "Please wait..." : mode === "signup" ? "Create account" : "Sign in"}
           </button>
 
           <button

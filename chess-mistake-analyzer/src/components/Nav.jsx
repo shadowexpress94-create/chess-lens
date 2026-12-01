@@ -1,4 +1,5 @@
 import { Link, NavLink } from "react-router-dom";
+import { logout, useAuth } from "../lib/auth";
 import { loadSession } from "../lib/store";
 import { BOARD_THEMES, toggleBoardTheme, toggleTheme, useBoardTheme, useTheme } from "../lib/theme";
 
@@ -10,6 +11,7 @@ const pill = ({ isActive }) =>
   }`;
 
 export default function Nav() {
+  const { user } = useAuth();
   const hasResults = Boolean(loadSession()?.games?.length);
   const theme = useTheme();
   const boardTheme = useBoardTheme();
@@ -88,9 +90,20 @@ export default function Nav() {
             <span className="hidden sm:inline">{theme === "dark" ? "Light" : "Dark"}</span>
           </button>
 
-          <NavLink to="/login" className="hidden sm:inline-flex px-3 py-1.5 text-sm font-medium text-text-secondary hover:text-text-primary">
-            Sign in
-          </NavLink>
+          {user ? (
+            <button
+              type="button"
+              onClick={() => logout()}
+              title={user.email || ""}
+              className="px-3 py-1.5 text-sm font-medium text-text-secondary hover:text-text-primary"
+            >
+              Sign out
+            </button>
+          ) : (
+            <NavLink to="/login" className="px-3 py-1.5 text-sm font-medium text-text-secondary hover:text-text-primary">
+              Sign in
+            </NavLink>
+          )}
         </div>
       </div>
     </header>

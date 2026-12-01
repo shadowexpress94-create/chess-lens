@@ -6,6 +6,7 @@ import Board from "../components/Board";
 import LabAnalysis from "../components/LabAnalysis";
 import { StrategicChessEngine } from "../lib/strategicEngine";
 import { evaluatePosition } from "../lib/engineWorker";
+import { fetchMemory, learnFromGame } from "../lib/engineMemory";
 import { analyseLabGame, buildPgn, outcomeFor, pgnResult } from "../lib/labGames";
 
 const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -128,6 +129,7 @@ export default function TheoryLab() {
   // Post-game analysis: phase is idle | running | done | error. runRef drops results of a game that was since reset.
   const [analysis, setAnalysis] = useState({ phase: "idle", progress: 0, record: null, error: "" });
   const analysisRun = useRef(0);
+  const [learned, setLearned] = useState(null); // what the shared memory just took from this game
 
   // The Strategic Engine runs in a Web Worker; if that cannot start we fall back to running it on the page.
   const workerRef = useRef(null);
@@ -170,13 +172,14 @@ export default function TheoryLab() {
     workerRef.current?.postMessage({ type: "reset" });
   }, []);
 
-  const askStrategic = useCallback((targetFen, d) => {
-    const viaPage = () => fallbackRef.current.chooseMove(targetFen, d);
-    if (!workerRef.current) return Promise.resolve(viaPage());
+  const askStrategic = useCallback(async (targetFen, d) => {
+    const memory = await fetchMemory(targetFen); // what every player's games have taught the engine here
+    const viaPage = () => fallbackRef.current.chooseMove(targetFen, d, memory);
+    if (!workerRef.current) return viaPage();
     return new Promise((resolve) => {
       const id = ++reqRef.current;
       pendingRef.current.set(id, (res) => resolve(res ?? viaPage()));
-      workerRef.current.postMessage({ type: "think", fen: targetFen, depth: d, requestId: id });
+      workerRef.current.postMessage({ type: "think", fen: targetFen, depth: d, requestId: id, memory });
     });
   }, []);
 
@@ -246,6 +249,7 @@ export default function TheoryLab() {
   function load(nextBase, side) {
     analysisRun.current++;
     setAnalysis({ phase: "idle", progress: 0, record: null, error: "" });
+    setLearned(null);
     resetEngines();
     setThinking(false);
     setBaseFen(nextBase);
@@ -296,6 +300,7 @@ export default function TheoryLab() {
     setTelemetry(null);
     analysisRun.current++;
     setAnalysis({ phase: "idle", progress: 0, record: null, error: "" });
+    setLearned(null);
   }
 
   async function analyseGameNow() {
@@ -327,6 +332,7 @@ export default function TheoryLab() {
         },
       });
       if (analysisRun.current === run) setAnalysis({ phase: "done", progress: 1, record, error: "" });
+      if (opponent === "strategic") learnFromGame(record, userSide === "w" ? "b" : "w").then((r) => r && setLearned(r));
     } catch (err) {
       if (analysisRun.current === run) setAnalysis({ phase: "error", progress: 0, record: null, error: err?.message === "cancelled" ? "The analysis was interrupted. Try again." : "The analysis failed. Try again." });
     }
@@ -467,6 +473,12 @@ export default function TheoryLab() {
                 onAnalyse={analyseGameNow}
                 over={status.over}
               />
+            )}
+            {learned && (
+              <p className="text-xs text-text-secondary px-1">
+                Shared memory updated: the engine will remember {learned.avoided ? `${learned.avoided} mistake${learned.avoided === 1 ? "" : "s"} to avoid` : "this game's opening results"}
+                {learned.avoided && learned.book ? " and the opening results" : ""}, for every player.
+              </p>
             )}
           </div>
 
