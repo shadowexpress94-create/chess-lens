@@ -1,18 +1,19 @@
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
-import authRoutes from "./routes/auth.js";
-import gamesRoutes from "./routes/games.js";
 import aiRoutes from "./routes/ai.js";
 
 dotenv.config();
 
 const app = express();
-app.use(cors());
-app.use(express.json({ limit: "5mb" })); // PGNs + batches of flagged moves can be sizeable
 
-app.use("/api/auth", authRoutes);
-app.use("/api/games", gamesRoutes);
+// Set FRONTEND_ORIGIN on Render to your site, e.g. https://your-app.vercel.app (comma-separate several).
+// If it is not set, any website can call this server.
+const origins = (process.env.FRONTEND_ORIGIN || "").split(",").map((s) => s.trim()).filter(Boolean);
+app.use(cors(origins.length ? { origin: origins } : {}));
+app.use(express.json({ limit: "1mb" }));
+
+// Accounts and saved games now live in Firebase, so only the AI coach is left here.
 app.use("/api/ai", aiRoutes);
 
 app.get("/api/health", (req, res) => res.json({ ok: true }));

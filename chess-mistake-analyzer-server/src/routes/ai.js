@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { requireAuth } from "../middleware/auth.js";
 
 // Gemini proxy. The API key lives only here, on the server. The browser sends engine FACTS;
 // we wrap them in our own fixed prompt so this endpoint can't be used as a free general-purpose chatbot.
@@ -55,9 +56,9 @@ function buildPrompt(body) {
   }
 }
 
-// Simple per-IP rate limit (in memory) and response cache. Fine for testing; use Redis etc. in production.
+// Simple per-user rate limit (in memory) and response cache. Fine for testing; use Redis etc. in production.
 const hits = new Map();
-const RATE = 20; // requests per minute per IP
+const RATE = 20; // requests per minute per user
 function limited(ip) {
   const now = Date.now();
   const recent = (hits.get(ip) || []).filter((t) => now - t < 60_000);
@@ -67,12 +68,12 @@ function limited(ip) {
 }
 const cache = new Map();
 
-router.post("/explain", async (req, res) => {
+router.post("/explain", requireAuth, async (req, res) => {
   const key = process.env.GEMINI_API_KEY;
   if (!key) {
     return res.status(503).json({ error: "The AI coach isn't set up yet. Add GEMINI_API_KEY to the server's .env file and restart it." });
   }
-  if (limited(req.ip)) return res.status(429).json({ error: "Too many requests. Wait a minute and try again." });
+  if (limited(req.userId || req.ip)) return res.status(429).json({ error: "Too many requests. Wait a minute and try again." });
 
   const prompt = buildPrompt(req.body);
   if (!prompt) return res.status(400).json({ error: "Unknown request type." });
