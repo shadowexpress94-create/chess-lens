@@ -185,12 +185,11 @@ export default function Match() {
           let from, to, promotion;
           if (engineTurn) {
             const r = await askEngine(chess.fen(), depth);
-            if (cancel.current) break;
             if (!r?.move) throw new Error(r?.error || "The Strategic Engine returned no move.");
             ({ from, to, promotion } = r.move);
           } else {
             const u = await sf.bestMove(ucis, time);
-            if (cancel.current || !u) break;
+            if (!u) break;
             from = u.slice(0, 2);
             to = u.slice(2, 4);
             promotion = u[4];
@@ -276,7 +275,7 @@ export default function Match() {
         <div className="flex flex-col lg:flex-row gap-6 items-start">
           <div className="w-full lg:w-[min(36rem,48%)] flex flex-col gap-3">
             <div className="board-fit board-fit-auto mx-auto">
-              <Board id="match" fen={fen} orientation="white" allowDragging={false} />
+              <Board id="match" fen={fen} orientation="w" allowDragging={false} />
             </div>
             <p className="text-sm text-text-secondary min-h-5" role="status">
               {status || (phase === "done" ? "Match finished." : "")}
