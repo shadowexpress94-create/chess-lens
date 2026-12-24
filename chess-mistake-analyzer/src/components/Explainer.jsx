@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { askCoach } from "../lib/gemini";
 import { getCachedExplanation, setCachedExplanation } from "../lib/store";
 
@@ -11,6 +11,15 @@ export default function Explainer({ request, cacheKey, label = "See deeper expla
   const [text, setText] = useState(() => getCachedExplanation(cacheKey));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const keyRef = useRef(cacheKey);
+
+  useEffect(() => {
+    keyRef.current = cacheKey;
+    setOpen(false);
+    setText(getCachedExplanation(cacheKey));
+    setLoading(false);
+    setError(null);
+  }, [cacheKey]);
 
   async function toggle() {
     if (open) {
@@ -21,14 +30,15 @@ export default function Explainer({ request, cacheKey, label = "See deeper expla
     if (text || loading) return;
     setLoading(true);
     setError(null);
+    const requestedKey = cacheKey;
     try {
       const answer = await askCoach(request);
-      setText(answer);
-      setCachedExplanation(cacheKey, answer);
+      setCachedExplanation(requestedKey, answer);
+      if (keyRef.current === requestedKey) setText(answer);
     } catch (err) {
-      setError(err.message);
+      if (keyRef.current === requestedKey) setError(err.message);
     } finally {
-      setLoading(false);
+      if (keyRef.current === requestedKey) setLoading(false);
     }
   }
 

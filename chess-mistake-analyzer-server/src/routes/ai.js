@@ -56,31 +56,59 @@ function buildPrompt(body) {
   }
 }
 
-// Simple per-user rate limit (in memory) and response cache. Fine for testing; use Redis etc. in production.
+// Simple per-user rate limit (in memory) and bounded response cache. Fine for testing; use Redis etc. in production.
 const hits = new Map();
 const RATE = 20; // requests per minute per user
-function limited(ip) {
+function limited(userKey) {
   const now = Date.now();
-  const recent = (hits.get(ip) || []).filter((t) => now - t < 60_000);
+  const recent = (hits.get(userKey) || []).filter((t) => now - t < 60_000);
   recent.push(now);
-  hits.set(ip, recent);
+  hits.set(userKey, recent);
+  if (hits.size > 1000) {
+    for (const [k, times] of hits) {
+      if (!times.length || now - times[times.length - 1] >= 60_000) hits.delete(k);
+    }
+  }
   return recent.length > RATE;
 }
 const cache = new Map();
+const MAX_CACHE = 500;
+
+function extractText(data) {
+  const parts = data?.candidates?.[0]?.content?.parts;
+  if (!Array.isArray(parts)) return "";
+  return parts
+    .filter((p) => !p?.thought && typeof p?.text === "string")
+    .map((p) => p.text)
+    .join("")
+    .trim();
+}
+
+function buildGenerationConfig(model) {
+  const config = { maxOutputTokens: 4096 };
+  // Gemini 3.x/4.x deprecate temperature and default to medium thinking; LOW keeps explanations fast and reliable.
+  if (/^gemini-[34]/i.test(model)) {
+    const rawLevel = (process.env.GEMINI_THINKING_LEVEL || "LOW").trim().toUpperCase();
+    const level = ["LOW", "MEDIUM", "HIGH"].includes(rawLevel) ? rawLevel : "LOW";
+    config.thinkingConfig = { thinkingLevel: level };
+  }
+  return config;
+}
 
 router.post("/explain", requireAuth, async (req, res) => {
-  const key = process.env.GEMINI_API_KEY;
+  const key = process.env.GEMINI_API_KEY?.trim();
   if (!key) {
-    return res.status(503).json({ error: "The AI coach isn't set up yet. Add GEMINI_API_KEY to the server's .env file and restart it." });
+    return res.status(503).json({ error: "The AI coach isn't set up yet. Add GEMINI_API_KEY to the server's .env file (or Render environment) and restart it." });
   }
   if (limited(req.userId || req.ip)) return res.status(429).json({ error: "Too many requests. Wait a minute and try again." });
 
   const prompt = buildPrompt(req.body);
   if (!prompt) return res.status(400).json({ error: "Unknown request type." });
 
-  if (cache.has(prompt)) return res.json({ text: cache.get(prompt), cached: true });
+  const model = (process.env.GEMINI_MODEL || "gemini-3.8-flash").trim().replace(/^models\//, "");
+  const cacheKey = `${model}\n${prompt}`;
+  if (cache.has(cacheKey)) return res.json({ text: cache.get(cacheKey), cached: true });
 
-  const model = process.env.GEMINI_MODEL || "gemini-3.8-flash";
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
   try {
@@ -90,28 +118,42 @@ router.post("/explain", requireAuth, async (req, res) => {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
         contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { maxOutputTokens: 4096, temperature: 0.4 },
+        generationConfig: buildGenerationConfig(model),
       }),
       signal: AbortSignal.timeout(30_000),
     });
     const data = await r.json().catch(() => ({}));
     if (!r.ok) {
-      console.error("Gemini error", r.status, data?.error?.message);
+      const apiStatus = data?.error?.status || "";
+      const apiMsg = data?.error?.message || "";
+      console.error("Gemini error", { model, status: r.status, apiStatus, message: apiMsg });
       if (r.status === 404) {
-        return res.status(502).json({ error: `Gemini doesn't know the model "${model}". Set GEMINI_MODEL in the server .env to a model listed in Google AI Studio.` });
+        return res.status(502).json({ error: `Gemini doesn't know the model "${model}". Set GEMINI_MODEL on the server to a model listed in Google AI Studio.` });
       }
-      if (r.status === 400 || r.status === 403) {
-        return res.status(502).json({ error: "Gemini rejected the request. Check that GEMINI_API_KEY is valid." });
+      if (r.status === 401 || r.status === 403) {
+        return res.status(502).json({ error: "Gemini rejected the API key or project permissions. Check GEMINI_API_KEY and billing/access in Google AI Studio." });
       }
-      if (r.status === 429) return res.status(429).json({ error: "Gemini's free quota is used up for now. Try again shortly." });
+      if (r.status === 400) {
+        const hint = apiMsg ? ` (${apiMsg.slice(0, 160)})` : "";
+        return res.status(502).json({ error: `Gemini rejected the request${hint}` });
+      }
+      if (r.status === 429) return res.status(429).json({ error: "Gemini's quota is used up for now. Try again shortly." });
+      if (r.status === 503) return res.status(503).json({ error: "Gemini is temporarily busy. Try again in a moment." });
       return res.status(502).json({ error: "The AI service had a problem. Try again." });
     }
-    const text = (data?.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("").trim();
-    if (!text) return res.status(502).json({ error: "The AI coach returned an empty answer. Try again." });
-    cache.set(prompt, text);
+    const text = extractText(data);
+    if (!text) {
+      const finishReason = data?.candidates?.[0]?.finishReason;
+      const blockReason = data?.promptFeedback?.blockReason;
+      console.error("Gemini empty response", { model, finishReason, blockReason });
+      return res.status(502).json({ error: "The AI coach returned an empty answer. Try again." });
+    }
+    if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value);
+    cache.set(cacheKey, text);
     res.json({ text });
   } catch (err) {
     const timeout = err?.name === "TimeoutError" || err?.name === "AbortError";
+    console.error("Gemini fetch failed", { model, timeout, message: err?.message });
     res.status(504).json({ error: timeout ? "The AI coach took too long. Try again." : "Couldn't reach the AI service." });
   }
 });

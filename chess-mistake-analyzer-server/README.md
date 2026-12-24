@@ -59,10 +59,14 @@ simple indexed query (see the `stats/summary` route).
   to your actual frontend origin before deploying.
 
 ## AI coach (Gemini)
-`POST /api/ai/explain` powers the "See deeper explanation" buttons. Stockfish (in the browser) supplies all chess facts; Gemini only
-writes the explanation. Put your key in `.env`:
+`POST /api/ai/explain` powers the "See deeper explanation" buttons. Stockfish (in the browser) supplies all chess facts; Gemini only writes the explanation. Set these environment variables in `.env` (locally) or in your host (e.g. Render):
 
     GEMINI_API_KEY=your-key-from-aistudio.google.com
-    GEMINI_MODEL=gemini-3.8-flash   # confirm the exact model name in AI Studio
+    GEMINI_MODEL=gemini-3.8-flash          # optional, defaults to gemini-3.8-flash
+    GEMINI_THINKING_LEVEL=LOW              # optional for Gemini 3/4: LOW (default), MEDIUM, or HIGH
+    FIREBASE_SERVICE_ACCOUNT={"type":...}  # required: full Firebase service-account JSON on one line
+    FRONTEND_ORIGIN=https://your-site.vercel.app  # optional comma-separated allowed origins
 
-The key never reaches the browser. The route has a per-IP rate limit and fixed prompts, but no login: fine for testing, add auth before going public.
+On the frontend, set `VITE_API_BASE` to `https://<your-server>/api` (trailing slashes and omitted `/api` are normalized automatically). The API key never reaches the browser. The route requires a valid Firebase ID token, applies a per-user rate limit, and caches responses in memory.
+
+Check `GET /api/health` to verify `{ ok, geminiConfigured, authConfigured }` without exposing secrets.

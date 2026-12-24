@@ -3,22 +3,31 @@
 
 import { getIdToken } from "./auth";
 
-const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:4000/api";
+const rawBase = (import.meta.env.VITE_API_BASE || "http://localhost:4000/api").trim().replace(/\/+$/, "");
+const API_BASE = rawBase.endsWith("/api") ? rawBase : `${rawBase}/api`;
 
-/** `body` is { kind: "move" | "category" | "opening", ...facts }. Returns the explanation text. */
-export async function askCoach(body) {
-  let res;
-  const token = await getIdToken();
+async function postExplain(body, token) {
   try {
-    res = await fetch(`${API_BASE}/ai/explain`, {
+    return await fetch(`${API_BASE}/ai/explain`, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify(body),
     });
   } catch {
     throw new Error(
-      "Couldn't reach the ChessLens server. Start it (npm run dev in the server folder) to get AI explanations."
+      "Couldn't reach the ChessLens server. Check that it is running and VITE_API_BASE points to it."
     );
+  }
+}
+
+/** `body` is { kind: "move" | "category" | "opening", ...facts }. Returns the explanation text. */
+export async function askCoach(body) {
+  const token = await getIdToken();
+  if (!token) throw new Error("Please sign in to use the AI coach.");
+  let res = await postExplain(body, token);
+  if (res.status === 401) {
+    const fresh = await getIdToken(true);
+    if (fresh) res = await postExplain(body, fresh);
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `The AI coach returned an error (${res.status}).`);

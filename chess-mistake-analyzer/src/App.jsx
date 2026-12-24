@@ -9,6 +9,7 @@ import Openings from "./pages/Openings";
 import OpeningDetail from "./pages/OpeningDetail";
 import Login from "./pages/Login";
 import TheoryLab from "./pages/TheoryLab";
+import Match from "./pages/Match";
 import RequireAuth from "./components/RequireAuth";
 import { useAuth } from "./lib/auth";
 import { resumeInterrupted } from "./lib/analysisJob";
@@ -34,6 +35,7 @@ export default function App() {
         <Route path="/openings" element={guard(<Openings />)} />
         <Route path="/openings/:slug" element={guard(<OpeningDetail />)} />
         <Route path="/theory-lab" element={guard(<TheoryLab />)} />
+        <Route path="/match" element={guard(<Match />)} />
         <Route path="/login" element={<Login />} />
       </Routes>
     </BrowserRouter>

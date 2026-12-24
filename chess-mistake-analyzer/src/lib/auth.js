@@ -55,9 +55,9 @@ export async function login(email, password) {
 export const logout = () => signOut(auth);
 
 /** A fresh ID token for calls to our own server (it can verify who is asking). */
-export async function getIdToken() {
+export async function getIdToken(forceRefresh = false) {
   try {
-    return auth.currentUser ? await auth.currentUser.getIdToken() : null;
+    return auth.currentUser ? await auth.currentUser.getIdToken(forceRefresh) : null;
   } catch {
     return null;
   }
