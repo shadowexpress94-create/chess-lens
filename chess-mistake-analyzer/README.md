@@ -9,7 +9,7 @@ frequency, and gives tailored tips and opening suggestions.
 - **Landing page** — chess.com username + game count input
 - **chess.com fetch** (`src/lib/chesscom.js`) — real API calls to
   `api.chess.com/pub/player/.../games/archives`, walking backward through
-  monthly archives until the requested game count is reached
+  monthly archives until the requested game count is reached 
 - **Stockfish analysis** (`src/lib/engineWorker.js`, `src/lib/analyzeGame.js`)
   — real in-browser engine analysis via a Web Worker, using the
   single-threaded lite WASM build (no cross-origin-isolation headers needed)
