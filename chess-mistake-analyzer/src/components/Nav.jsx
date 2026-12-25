@@ -51,6 +51,9 @@ export default function Nav() {
             <NavLink to="/openings" className={pill}>
               Openings
             </NavLink>
+            <NavLink to="/match" className={pill}>
+              Match
+            </NavLink>
           </div>
         </nav>
 
